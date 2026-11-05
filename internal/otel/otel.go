@@ -23,8 +23,6 @@ const (
 	OpenTelemetryTracerName = "goyave.dev/goyave/v6"
 	OpenTelemetryMeterName  = "goyave.dev/goyave/v6"
 
-	EventNameWriteHeader = "goyave.response.write_header"
-
 	Version = "0.1.0"
 )
 

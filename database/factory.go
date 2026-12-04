@@ -58,7 +58,7 @@ func (f *Factory[T]) Generate(count int) []*T {
 func (f *Factory[T]) Save(db *gorm.DB, count int) ([]*T, error) {
 	records := f.Generate(count)
 
-	if err := db.CreateInBatches(records, f.BatchSize).Error; err != nil {
+	if err := db.CreateInBatches(records, f.BatchSize).Error; err != nil { // TODO dependency to gorm
 		return nil, errwrap.New(err)
 	}
 	return records, nil

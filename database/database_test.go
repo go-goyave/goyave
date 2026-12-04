@@ -91,22 +91,22 @@ var testConnectionConfig = &Config{
 
 func TestDatabase(t *testing.T) {
 	t.Run("RegisterDialect_already_exists", func(t *testing.T) {
-		Register("dummy", &dummyDialect{})
+		RegisterDriver("dummy", &dummyDialect{})
 		t.Cleanup(func() {
 			mu.Lock()
-			delete(dialects, "dummy")
+			delete(drivers, "dummy")
 			mu.Unlock()
 		})
 		assert.Panics(t, func() {
-			Register("dummy", &dummyDialect{})
+			RegisterDriver("dummy", &dummyDialect{})
 		})
 	})
 
 	t.Run("New", func(t *testing.T) {
-		Register("dummy", &dummyDialect{})
+		RegisterDriver("dummy", &dummyDialect{})
 		t.Cleanup(func() {
 			mu.Lock()
-			delete(dialects, "dummy")
+			delete(drivers, "dummy")
 			mu.Unlock()
 		})
 
@@ -152,10 +152,10 @@ func TestDatabase(t *testing.T) {
 	})
 
 	t.Run("silent", func(t *testing.T) {
-		Register("dummy", &dummyDialect{})
+		RegisterDriver("dummy", &dummyDialect{})
 		t.Cleanup(func() {
 			mu.Lock()
-			delete(dialects, "dummy")
+			delete(drivers, "dummy")
 			mu.Unlock()
 		})
 
@@ -278,10 +278,10 @@ func TestDatabase(t *testing.T) {
 		mockDB, mock, err := sqlmock.NewWithDSN(t.Name(), sqlmock.QueryMatcherOption(sqlmock.QueryMatcherRegexp))
 		require.NoError(t, err)
 
-		Register("dummy", &dummyDialect{name: t.Name(), driver: mockDB.Driver()})
+		RegisterDriver("dummy", &dummyDialect{name: t.Name(), driver: mockDB.Driver()})
 		t.Cleanup(func() {
 			mu.Lock()
-			delete(dialects, "dummy")
+			delete(drivers, "dummy")
 			mu.Unlock()
 		})
 		t.Cleanup(func() {

@@ -8,6 +8,9 @@ import (
 	"goyave.dev/goyave/v6/util/errwrap"
 )
 
+// TODO this is a Gorm paginator, think about a way to make it generic OR scoped to the gorm adapter only
+// It's fine if the filter lib uses it because it's deeply locked in with gorm anyway.
+
 // Paginator structure containing pagination information and result records.
 type Paginator[T any] struct {
 	DB *gorm.DB `json:"-"`

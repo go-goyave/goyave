@@ -4,6 +4,7 @@ import (
 	"github.com/XSAM/otelsql"
 	"go.opentelemetry.io/otel/metric"
 	"go.opentelemetry.io/otel/trace"
+	"goyave.dev/goyave/v6/config"
 	v "goyave.dev/goyave/v6/validation"
 )
 
@@ -19,15 +20,20 @@ type DSNConfig struct {
 	Port int
 }
 
-// Config configuration for a single database connection.
-type Config struct {
+// ORMConfig config adapter to wire the goyave configuration system with any generic ORM.
+type ORMConfig[Self ORMConfig[Self]] interface {
+	config.Section
+	config.DefaultValuer[Self]
+}
 
+// Config configuration for a single database connection, supporting generic ORMs.
+type Config[ORMCfg ORMConfig[ORMCfg]] struct {
 	// Dialect the name of the SQL dialect (e.g.: "postgres")
 	Dialect string
 
 	DSNConfig
 
-	GORM GORMConfig // TODO support config for other ORMs (create ORM adapters: https://github.com/go-goyave/goyave/discussions/285)
+	ORM ORMCfg
 
 	// MaxOpenConnections the maximum number of open connections to the database.
 	// If equal to 0, there is no limit on the number of connections.
@@ -61,7 +67,7 @@ type Config struct {
 	Debug bool
 }
 
-func (s Config) RuleSet() v.RuleSet {
+func (s Config[_]) RuleSet() v.RuleSet {
 	return v.RuleSet{
 		{Path: v.CurrentElement, Rules: v.List{v.Object()}},
 		{Path: "Dialect", Rules: v.List{v.Required(), v.String()}},
@@ -78,12 +84,12 @@ func (s Config) RuleSet() v.RuleSet {
 		{Path: "DefaultReadQueryTimeoutMs", Rules: v.List{v.Required(), v.Int(), v.Min(0)}},
 		{Path: "DefaultWriteQueryTimeoutMs", Rules: v.List{v.Required(), v.Int(), v.Min(0)}},
 		{Path: "Debug", Rules: v.List{v.Required(), v.Bool()}},
-		{Path: "GORM", Rules: s.GORM.RuleSet()},
+		{Path: "ORM", Rules: s.ORM.RuleSet()},
 	}
 }
 
-func (s Config) Default() Config {
-	return Config{
+func (s Config[ORMCfg]) Default() Config[ORMCfg] {
+	return Config[ORMCfg]{
 		Dialect:                    "",
 		Host:                       "",
 		DatabaseName:               "",
@@ -98,70 +104,7 @@ func (s Config) Default() Config {
 		DefaultReadQueryTimeoutMs:  20000, // 20s
 		DefaultWriteQueryTimeoutMs: 40000, // 40s
 		Debug:                      true,
-		GORM:                       s.GORM.Default(),
-	}
-}
-
-// GORMConfig the settings for GORMConfig, matching `gorm.Config`.
-// Note that these settings can be manually modified from code after the connection is open.
-type GORMConfig struct {
-	// PrepareStmtMaxSize the max size for the prepared statement cache
-	PrepareStmtMaxSize int
-	// PrepareStmtTTL the prepared statement cache TTL (in seconds)
-	PrepareStmtTTL                           int
-	CreateBatchSize                          int
-	PrepareStmt                              bool
-	DryRun                                   bool
-	SkipDefaultTransaction                   bool
-	DisableNestedTransaction                 bool
-	AllowGlobalUpdate                        bool
-	FullSaveAssociations                     bool
-	QueryFields                              bool
-	PropagateUnscoped                        bool
-	TranslateError                           bool
-	DisableAutomaticPing                     bool
-	DisableForeignKeyConstraintWhenMigrating bool
-	IgnoreRelationshipsWhenMigrating         bool
-}
-
-func (GORMConfig) RuleSet() v.RuleSet {
-	return v.RuleSet{
-		{Path: v.CurrentElement, Rules: v.List{v.Object()}},
-		{Path: "PrepareStmtMaxSize", Rules: v.List{v.Int(), v.Min(0)}},
-		{Path: "PrepareStmtTTL", Rules: v.List{v.Int(), v.Min(0)}},
-		{Path: "CreateBatchSize", Rules: v.List{v.Int(), v.Min(0)}},
-		{Path: "PrepareStmt", Rules: v.List{v.Bool()}},
-		{Path: "DryRun", Rules: v.List{v.Bool()}},
-		{Path: "SkipDefaultTransaction", Rules: v.List{v.Bool()}},
-		{Path: "DisableNestedTransaction", Rules: v.List{v.Bool()}},
-		{Path: "AllowGlobalUpdate", Rules: v.List{v.Bool()}},
-		{Path: "FullSaveAssociations", Rules: v.List{v.Bool()}},
-		{Path: "QueryFields", Rules: v.List{v.Bool()}},
-		{Path: "PropagateUnscoped", Rules: v.List{v.Bool()}},
-		{Path: "TranslateError", Rules: v.List{v.Bool()}},
-		{Path: "DisableAutomaticPing", Rules: v.List{v.Bool()}},
-		{Path: "DisableForeignKeyConstraintWhenMigrating", Rules: v.List{v.Bool()}},
-		{Path: "IgnoreRelationshipsWhenMigrating", Rules: v.List{v.Bool()}},
-	}
-}
-
-func (GORMConfig) Default() GORMConfig {
-	return GORMConfig{
-		PrepareStmtMaxSize:                       0,
-		PrepareStmtTTL:                           0,
-		CreateBatchSize:                          1000,
-		PrepareStmt:                              true,
-		DryRun:                                   false,
-		SkipDefaultTransaction:                   false,
-		DisableNestedTransaction:                 false,
-		AllowGlobalUpdate:                        false,
-		FullSaveAssociations:                     false,
-		QueryFields:                              false,
-		PropagateUnscoped:                        false,
-		TranslateError:                           false,
-		DisableAutomaticPing:                     false,
-		DisableForeignKeyConstraintWhenMigrating: false,
-		IgnoreRelationshipsWhenMigrating:         false,
+		ORM:                        s.ORM.Default(),
 	}
 }
 
@@ -171,7 +114,7 @@ type options struct {
 	otelOptions       []otelsql.Option
 }
 
-func (o options) getOTelOptions(dialect Dialect) []otelsql.Option {
+func (o options) getOTelOptions(dialect Driver) []otelsql.Option {
 	if dialect == nil {
 		return []otelsql.Option{}
 	}

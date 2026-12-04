@@ -14,6 +14,8 @@ import (
 	"goyave.dev/goyave/v6/util/errwrap"
 )
 
+// TODO dependency to gorm
+
 // clickhouseTypes mapping of Go types to Clickhouse types can be found here:
 // https://github.com/ClickHouse/clickhouse-go/blob/main/TYPES.md
 // Go types uint and int are not specified, default to 'UInt64' and 'Int64', respectively.

@@ -13,7 +13,6 @@ import (
 	"github.com/DATA-DOG/go-sqlmock"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
 	"goyave.dev/goyave/v6/database"
 )
@@ -25,9 +24,11 @@ type TestUser struct {
 }
 
 func prepareTimeoutTest(t *testing.T, timeout int) (*gorm.DB, sqlmock.Sqlmock) {
+	t.Helper()
+	registerTestDialect(t)
 	cfg := &database.Config[Config]{
-		Dialect:                    "sqlmock",
-		DatabaseName:               fmt.Sprintf("timeout_test_%s.db", t.Name()),
+		Dialect:                    testDialectName,
+		DatabaseName:               fmt.Sprintf("timeout_test_%s", t.Name()),
 		DefaultReadQueryTimeoutMs:  timeout,
 		DefaultWriteQueryTimeoutMs: timeout,
 		MaxIdleConnections:         1,
@@ -35,28 +36,20 @@ func prepareTimeoutTest(t *testing.T, timeout int) (*gorm.DB, sqlmock.Sqlmock) {
 		ORM:                        Config{}, // Disabling PrepareStmt is important to avoid errors caused by mock
 	}
 
+	adapter := &Adapter{}
 	mockDB, mock, err := sqlmock.New(sqlmock.QueryMatcherOption(sqlmock.QueryMatcherRegexp))
 	require.NoError(t, err)
 
-	dialector := &sqlite.Dialector{
-		DriverName: "sqlite3_timeout_test",
-		DSN:        fmt.Sprintf("file:%s?%s", cfg.DatabaseName, cfg.Options),
-		Conn:       mockDB,
-	}
-
-	t.Cleanup(func() {
-		mock.ExpectClose()
-		assert.NoError(t, mockDB.Close())
-		assert.NoError(t, mock.ExpectationsWereMet())
-	})
-
-	// The SQLite dialector selects the sqlite version first to know which callback clauses it can use.
-	mock.ExpectQuery(regexp.QuoteMeta(`select sqlite_version()`)).WillReturnRows(sqlmock.NewRows([]string{"version"}).AddRow("3.53.4"))
-
-	db, err := NewFromDialector(cfg, dialector)
+	db, err := database.NewWithConn(mockDB, adapter, cfg)
 	if err != nil {
+		_ = mockDB.Close()
 		require.NoError(t, err)
 	}
+	t.Cleanup(func() {
+		mock.ExpectClose()
+		require.NoError(t, adapter.Close(db))
+		assert.NoError(t, mock.ExpectationsWereMet())
+	})
 
 	return db, mock
 }
@@ -90,7 +83,7 @@ func TestTimeoutPlugin(t *testing.T) {
 		synctest.Test(t, func(t *testing.T) {
 			db, mock := prepareTimeoutTest(t, 5)
 
-			mock.ExpectQuery(regexp.QuoteMeta("SELECT `id` FROM `test_users` WHERE `email` = ?")).
+			mock.ExpectQuery(regexp.QuoteMeta(`SELECT "id" FROM "test_users" WHERE "email" = $1`)).
 				WithArgs("johndoe@example.org").
 				WillReturnRows(sqlmock.NewRows([]string{"id"}).AddRow(1)).
 				WillDelayFor(time.Millisecond * 6)
@@ -119,13 +112,13 @@ func TestTimeoutPlugin(t *testing.T) {
 		synctest.Test(t, func(t *testing.T) {
 			db, mock := prepareTimeoutTest(t, 5)
 
-			mock.ExpectQuery(regexp.QuoteMeta("SELECT `id` FROM `test_users` WHERE `email` = ?")).
+			mock.ExpectQuery(regexp.QuoteMeta(`SELECT "id" FROM "test_users" WHERE "email" = $1`)).
 				WithArgs("johndoe@example.org").
 				WillReturnRows(sqlmock.NewRows([]string{"id"}).AddRow(1).AddRow(2)).
 				WillDelayFor(time.Millisecond * 6)
 
 			users := []*TestUser{}
-			res := db.Raw("SELECT `id` FROM `test_users` WHERE `email` = ?", "johndoe@example.org").Scan(&users)
+			res := db.Raw(`SELECT "id" FROM "test_users" WHERE "email" = $1`, "johndoe@example.org").Scan(&users)
 			require.Error(t, res.Error)
 			assert.ErrorIs(t, res.Error, sqlmock.ErrCancelled) // not context.DeadlineExceeded because sqlMock checks `<-ctx.Done()`
 		})
@@ -135,13 +128,13 @@ func TestTimeoutPlugin(t *testing.T) {
 		synctest.Test(t, func(t *testing.T) {
 			db, mock := prepareTimeoutTest(t, 5)
 
-			mock.ExpectQuery(regexp.QuoteMeta("SELECT `id` FROM `test_users` WHERE `email` = ?")).
+			mock.ExpectQuery(regexp.QuoteMeta(`SELECT "id" FROM "test_users" WHERE "email" = $1`)).
 				WithArgs("johndoe@example.org").
 				WillReturnRows(sqlmock.NewRows([]string{"id"}).AddRow(1).AddRow(2)).
 				WillDelayFor(time.Millisecond * 4)
 
 			users := []*TestUser{}
-			res := db.Raw("SELECT `id` FROM `test_users` WHERE `email` = ?", "johndoe@example.org").Scan(&users)
+			res := db.Raw(`SELECT "id" FROM "test_users" WHERE "email" = ?`, "johndoe@example.org").Scan(&users)
 			require.NoError(t, res.Error)
 			want := []*TestUser{{ID: 1}, {ID: 2}}
 			assert.Equal(t, want, users)
@@ -156,7 +149,7 @@ func TestTimeoutPlugin(t *testing.T) {
 			db, mock := prepareTimeoutTest(t, 5)
 
 			for range 2 {
-				mock.ExpectQuery(regexp.QuoteMeta("SELECT `id` FROM `test_users` WHERE `email` = ?")).
+				mock.ExpectQuery(regexp.QuoteMeta(`SELECT "id" FROM "test_users" WHERE "email" = $1`)).
 					WithArgs("johndoe@example.org").
 					WillReturnRows(sqlmock.NewRows([]string{"id"}).AddRow(1)).
 					WillDelayFor(time.Millisecond * 4)
@@ -178,7 +171,7 @@ func TestTimeoutPlugin(t *testing.T) {
 			ctx, cancel := context.WithTimeout(t.Context(), 10*time.Millisecond)
 			defer cancel()
 
-			mock.ExpectQuery(regexp.QuoteMeta("SELECT `id` FROM `test_users` WHERE `email` = ?")).
+			mock.ExpectQuery(regexp.QuoteMeta(`SELECT "id" FROM "test_users" WHERE "email" = $1`)).
 				WithArgs("johndoe@example.org").
 				WillReturnRows(sqlmock.NewRows([]string{"id"}).AddRow(1)).
 				WillDelayFor(time.Millisecond * 9)
@@ -193,7 +186,7 @@ func TestTimeoutPlugin(t *testing.T) {
 		synctest.Test(t, func(t *testing.T) {
 			db, mock := prepareTimeoutTest(t, 0)
 
-			mock.ExpectQuery(regexp.QuoteMeta("SELECT `id` FROM `test_users` WHERE `email` = ?")).
+			mock.ExpectQuery(regexp.QuoteMeta(`SELECT "id" FROM "test_users" WHERE "email" = $1`)).
 				WithArgs("johndoe@example.org").
 				WillReturnRows(sqlmock.NewRows([]string{"id"}).AddRow(1)).
 				WillDelayFor(math.MaxInt64)
@@ -210,7 +203,7 @@ func TestTimeoutPlugin(t *testing.T) {
 
 			mock.ExpectBegin()
 			for i := range 3 {
-				mock.ExpectQuery(regexp.QuoteMeta("SELECT `id` FROM `test_users` WHERE `email` = ?")).
+				mock.ExpectQuery(regexp.QuoteMeta(`SELECT "id" FROM "test_users" WHERE "email" = $1`)).
 					WithArgs(fmt.Sprintf("johndoe%d@example.org", i)).
 					WillReturnRows(sqlmock.NewRows([]string{"id"}).AddRow(i + 1)).
 					WillDelayFor(time.Millisecond * 4)
@@ -239,11 +232,11 @@ func TestTimeoutPlugin(t *testing.T) {
 			db, mock := prepareTimeoutTest(t, 5)
 
 			mock.ExpectBegin()
-			mock.ExpectQuery(regexp.QuoteMeta("SELECT `id` FROM `test_users` WHERE `email` = ?")).
+			mock.ExpectQuery(regexp.QuoteMeta(`SELECT "id" FROM "test_users" WHERE "email" = $1`)).
 				WithArgs("johndoe0@example.org").
 				WillReturnRows(sqlmock.NewRows([]string{"id"}).AddRow(1)).
 				WillDelayFor(time.Millisecond * 3)
-			mock.ExpectQuery(regexp.QuoteMeta("SELECT `id` FROM `test_users` WHERE `email` = ?")).
+			mock.ExpectQuery(regexp.QuoteMeta(`SELECT "id" FROM "test_users" WHERE "email" = $1`)).
 				WithArgs("johndoe1@example.org").
 				WillReturnRows(sqlmock.NewRows([]string{"id"}).AddRow(2)).
 				WillDelayFor(time.Millisecond * 6)
@@ -270,7 +263,7 @@ func TestTimeoutPlugin(t *testing.T) {
 		synctest.Test(t, func(t *testing.T) {
 			db, mock := prepareTimeoutTest(t, 5)
 
-			mock.ExpectQuery(regexp.QuoteMeta("SELECT `id` FROM `test_users` WHERE `email` = ?")).
+			mock.ExpectQuery(regexp.QuoteMeta(`SELECT "id" FROM "test_users" WHERE "email" = $1`)).
 				WithArgs("johndoe@example.org").
 				WillReturnRows(sqlmock.NewRows([]string{"id"}).AddRow(1)).
 				WillDelayFor(time.Millisecond * 6)
@@ -288,7 +281,7 @@ func TestTimeoutPlugin(t *testing.T) {
 		synctest.Test(t, func(t *testing.T) {
 			db, mock := prepareTimeoutTest(t, 5)
 
-			mock.ExpectQuery(regexp.QuoteMeta("SELECT `id` FROM `test_users` WHERE `email` = ?")).
+			mock.ExpectQuery(regexp.QuoteMeta(`SELECT "id" FROM "test_users" WHERE "email" = $1`)).
 				WithArgs("johndoe@example.org").
 				WillReturnRows(sqlmock.NewRows([]string{"id"}).AddRow(1)).
 				WillDelayFor(time.Millisecond * 11)
@@ -363,7 +356,7 @@ func TestTimeoutPlugin(t *testing.T) {
 				synctest.Test(t, func(t *testing.T) {
 					db, mock := prepareTimeoutTest(t, 5)
 
-					mock.ExpectQuery(regexp.QuoteMeta("SELECT `id` FROM `test_users` WHERE `email` = ?")).
+					mock.ExpectQuery(regexp.QuoteMeta(`SELECT "id" FROM "test_users" WHERE "email" = $1`)).
 						WithArgs("johndoe@example.org").
 						WillReturnRows(sqlmock.NewRows([]string{"id"}).AddRow(1)).
 						WillDelayFor(c.delay)

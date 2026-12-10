@@ -33,18 +33,18 @@ func New[ORMType any, ORMCfg ORMConfig[ORMCfg]](adapter ORMAdapter[ORMType, ORMC
 		opt(o)
 	}
 
-	dialect, ok := drivers[cfg.Dialect]
+	driver, ok := drivers[cfg.Dialect]
 	if !ok {
 		return zero, errwrap.Errorf("DB dialect %q not supported, forgotten import?", cfg.Dialect)
 	}
 
 	connector := connector{
-		driver: dialect.Driver(),
-		dsn:    dialect.DSN(cfg.DSNConfig),
+		driver: driver.Driver(),
+		dsn:    driver.DSN(cfg.DSNConfig),
 	}
 
 	if o.otelTraceProvier != nil {
-		connector.driver = otelsql.WrapDriver(connector.driver, o.getOTelOptions(dialect)...)
+		connector.driver = otelsql.WrapDriver(connector.driver, o.getOTelOptions(driver)...)
 	}
 
 	sqlDB := sql.OpenDB(connector)
@@ -56,7 +56,7 @@ func New[ORMType any, ORMCfg ORMConfig[ORMCfg]](adapter ORMAdapter[ORMType, ORMC
 	var reg metric.Registration
 	if o != nil && o.otelMeterProvider != nil {
 		var err error
-		reg, err = otelsql.RegisterDBStatsMetrics(sqlDB, o.getOTelOptions(dialect)...)
+		reg, err = otelsql.RegisterDBStatsMetrics(sqlDB, o.getOTelOptions(driver)...)
 		if err != nil {
 			_ = sqlDB.Close()
 			return zero, errwrap.New(err)
@@ -72,31 +72,33 @@ func New[ORMType any, ORMCfg ORMConfig[ORMCfg]](adapter ORMAdapter[ORMType, ORMC
 	return db, nil
 }
 
-// TODO NewFromDialector create a new connection pool from a [gorm.Dialector] and using the settings
-// defined in the given configuration.
+// NewWithConn create a new ORM using the provided [*sql.DB] connection.
+// This is mainly meant to be used in tests in order to use a mock database.
 //
-// This can be used in tests to create a mock connection pool.
-//
-// Note that connections opened using this function cannot use OpenTelemetry unless you open the
-// underlying [gorm.ConnPool] manually with [otelsql.Open] or [otelsql.WrapDriver].
-// func NewFromDialector(cfg *Config[GORMConfig], dialector gorm.Dialector) (*gorm.DB, error) {
-// 	ormCfg, err := cfg.ORM.Convert(cfg)
-// 	if err != nil {
-// 		return nil, errwrap.New(err)
-// 	}
-// 	db, err := gorm.Open(dialector, ormCfg)
-// 	if err != nil {
-// 		return nil, errwrap.New(err)
-// 	}
+// OpenTelemetry options are ignored and no metrics are registered since the connection and driver are managed by the caller.
+func NewWithConn[ORMType any, ORMCfg ORMConfig[ORMCfg]](conn *sql.DB, adapter ORMAdapter[ORMType, ORMCfg], cfg *Config[ORMCfg], opts ...Option) (ORMType, error) { // TODO test NewWithConn
+	var zero ORMType
+	o := &options{}
+	for _, opt := range opts {
+		opt(o)
+	}
 
-// 	if err := initPlugins(cfg, db); err != nil {
-// 		return db, errwrap.New(err)
-// 	}
+	if err := initSQLDB(conn, cfg); err != nil {
+		return zero, errwrap.New(err)
+	}
 
-// 	return db, initSQLDB(cfg, db, nil, nil)
-// }
+	db, err := adapter.Open(conn, cfg, nil)
+	if err != nil {
+		return zero, errwrap.New(err)
+	}
+
+	return db, nil
+}
 
 func initSQLDB[T ORMConfig[T]](sqlDB *sql.DB, cfg *Config[T]) error {
+	if sqlDB == nil {
+		return nil
+	}
 	sqlDB.SetMaxOpenConns(cfg.MaxOpenConnections)
 	sqlDB.SetMaxIdleConns(cfg.MaxIdleConnections)
 	sqlDB.SetConnMaxLifetime(time.Duration(cfg.MaxLifetime) * time.Second)

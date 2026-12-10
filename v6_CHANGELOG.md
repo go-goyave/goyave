@@ -88,6 +88,13 @@
   - Gorm record not found error is now automatically joined with goyave.NotFoundError (client error).
   - Gorm decoupling. Other ORMs can be used as long as they implement a correct adapter for the Goyave features (timeout, unified logging, etc). Dialects are now associated with an ORM and detached from the driver.
   - Session implementations are now located into their respective ORM package instead of inside the util/session package. `session.GORM` becomes `gorm.NewSession`. `session.DB` becomes `gorm.DB`. (package database/orm/gorm)
+  - database.NewFromDialector removed and replaced with database.NewWithConn. For use with gorm:
+  ```go
+  db, err := database.NewFromDialector(cfg, postgres.New(postgres.Config{Conn: conn}))
+  // Becomes
+  db, err := database.NewWithConn(conn, &gormAdapter.Adapter{}, cfg)
+  ```
+  The dialect used now depends on the cfg.Dialect. Make sure it is blank_imported in your test file.
 - Common/Combined log formatters
   - fix nested quotes for the URL field
   - log.Context.Length is now int64 instead of int. It sources the value from response.Size() instead of counting itself.

@@ -87,6 +87,7 @@
   - Dialects have been renamed Drivers and are now structures implementing database.Driver. This allows the database package to open the connection itself for open telemetry driver wrapping. The DSN templating system is removed in favor of explicit DSN building. They are now registered with database.RegisterDriver instead of database.Register.
   - Gorm record not found error is now automatically joined with goyave.NotFoundError (client error).
   - Gorm decoupling. Other ORMs can be used as long as they implement a correct adapter for the Goyave features (timeout, unified logging, etc). Dialects are now associated with an ORM and detached from the driver.
+  - The dialect config entry becomes "Driver" and only indicates the SQL driver, not the ORM dialect. The ORM dialect is configured with the new entry "Dialect" inside the corresponding ORM adapter config.
   - Session implementations are now located into their respective ORM package instead of inside the util/session package. `session.GORM` becomes `gorm.NewSession`. `session.DB` becomes `gorm.DB`. (package database/orm/gorm)
   - database.NewFromDialector removed and replaced with database.NewWithConn. For use with gorm:
   ```go

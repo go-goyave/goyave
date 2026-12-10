@@ -34,9 +34,9 @@ func (a Adapter) Open(conn *sql.DB, cfg *database.Config[Config], reg metric.Reg
 		return nil, errwrap.New(err)
 	}
 
-	open, ok := dialects[cfg.Dialect]
+	open, ok := getDialect(cfg.ORM.Dialect)
 	if !ok {
-		return nil, errwrap.Errorf("GORM dialect %q not supported, forgotten import? (import goyave.dev/goyave/v6/database/orm/gorm/dialect/<name>)", cfg.Dialect)
+		return nil, errwrap.Errorf("GORM dialect %q not supported, forgotten import? (import goyave.dev/goyave/v6/database/orm/gorm/dialect/<name>)", cfg.ORM.Dialect)
 	}
 
 	db, err := gorm.Open(open(conn), gormCfg)

@@ -10,7 +10,7 @@ import (
 )
 
 var (
-	mu sync.Mutex
+	driverMu sync.RWMutex
 
 	drivers = map[string]Driver{}
 )
@@ -30,12 +30,19 @@ type Driver interface {
 
 // RegisterDriver register a [Driver]. Panics if a driver with that name is already registered.
 func RegisterDriver(name string, dialect Driver) {
-	mu.Lock()
-	defer mu.Unlock()
+	driverMu.Lock()
+	defer driverMu.Unlock()
 	if _, ok := drivers[name]; ok {
 		panic(errwrap.Errorf("driver %q already exists", name))
 	}
 	drivers[name] = dialect
+}
+
+func getDriver(name string) (Driver, bool) {
+	driverMu.RLock()
+	defer driverMu.RUnlock()
+	dialect, exists := drivers[name]
+	return dialect, exists
 }
 
 type connector struct {

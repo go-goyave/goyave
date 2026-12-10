@@ -1,7 +1,6 @@
 package gorm
 
 import (
-	"fmt"
 	"regexp"
 	"testing"
 
@@ -17,13 +16,15 @@ func prepareErrorTranslationTest(t *testing.T) (*gorm.DB, sqlmock.Sqlmock) {
 	t.Helper()
 	registerTestDialect(t)
 	cfg := &database.Config[Config]{
-		Dialect:                    testDialectName,
-		DatabaseName:               fmt.Sprintf("errtranslate_test_%s", t.Name()),
 		DefaultReadQueryTimeoutMs:  0, // Disable timeout for this test
 		DefaultWriteQueryTimeoutMs: 0,
 		MaxIdleConnections:         1,
 		Debug:                      false,
-		ORM:                        Config{}, // Disabling PrepareStmt is important to avoid errors caused by mock
+		ORM: Config{
+			Dialect: testDialectName,
+			// Disabling PrepareStmt is important to avoid errors caused by mock
+			PrepareStmt: false,
+		},
 	}
 
 	adapter := &Adapter{}

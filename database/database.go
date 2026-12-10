@@ -33,9 +33,9 @@ func New[ORMType any, ORMCfg ORMConfig[ORMCfg]](adapter ORMAdapter[ORMType, ORMC
 		opt(o)
 	}
 
-	driver, ok := drivers[cfg.Dialect]
+	driver, ok := getDriver(cfg.Driver)
 	if !ok {
-		return zero, errwrap.Errorf("DB dialect %q not supported, forgotten import?", cfg.Dialect)
+		return zero, errwrap.Errorf("DB dialect %q not supported, forgotten import? (import goyave.dev/goyave/v6/database/driver/<name>)", cfg.Driver)
 	}
 
 	connector := connector{

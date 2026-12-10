@@ -27,13 +27,15 @@ func prepareTimeoutTest(t *testing.T, timeout int) (*gorm.DB, sqlmock.Sqlmock) {
 	t.Helper()
 	registerTestDialect(t)
 	cfg := &database.Config[Config]{
-		Dialect:                    testDialectName,
-		DatabaseName:               fmt.Sprintf("timeout_test_%s", t.Name()),
 		DefaultReadQueryTimeoutMs:  timeout,
 		DefaultWriteQueryTimeoutMs: timeout,
 		MaxIdleConnections:         1,
 		Debug:                      false,
-		ORM:                        Config{}, // Disabling PrepareStmt is important to avoid errors caused by mock
+		ORM: Config{
+			Dialect: testDialectName,
+			// Disabling PrepareStmt is important to avoid errors caused by mock
+			PrepareStmt: false,
+		},
 	}
 
 	adapter := &Adapter{}

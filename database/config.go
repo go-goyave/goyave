@@ -28,8 +28,8 @@ type ORMConfig[Self ORMConfig[Self]] interface {
 
 // Config configuration for a single database connection, supporting generic ORMs.
 type Config[ORMCfg ORMConfig[ORMCfg]] struct {
-	// Dialect the name of the SQL dialect (e.g.: "postgres")
-	Dialect string
+	// Driver the name of the SQL driver (e.g.: "postgres")
+	Driver string
 
 	DSNConfig
 
@@ -70,7 +70,7 @@ type Config[ORMCfg ORMConfig[ORMCfg]] struct {
 func (s Config[_]) RuleSet() v.RuleSet {
 	return v.RuleSet{
 		{Path: v.CurrentElement, Rules: v.List{v.Object()}},
-		{Path: "Dialect", Rules: v.List{v.Required(), v.String()}},
+		{Path: "Driver", Rules: v.List{v.Required(), v.String()}},
 		{Path: "Host", Rules: v.List{v.Required(), v.String()}},
 		{Path: "Port", Rules: v.List{v.Required(), v.Int(), v.Between(0, 65535)}},
 		{Path: "DatabaseName", Rules: v.List{v.Required(), v.String()}},
@@ -90,7 +90,7 @@ func (s Config[_]) RuleSet() v.RuleSet {
 
 func (s Config[ORMCfg]) Default() Config[ORMCfg] {
 	return Config[ORMCfg]{
-		Dialect:                    "",
+		Driver:                     "",
 		Host:                       "",
 		DatabaseName:               "",
 		Username:                   "",

@@ -69,7 +69,7 @@ func TestSession(t *testing.T) {
 	t.Run("New", func(t *testing.T) {
 		dialectName, _ := registerDummyDialect(t)
 		cfg := *baseCfg
-		cfg.Dialect = dialectName
+		cfg.ORM.Dialect = dialectName
 		db, err := database.NewWithConn(nil, &Adapter{}, &cfg)
 		require.NoError(t, err)
 
@@ -89,7 +89,7 @@ func TestSession(t *testing.T) {
 	t.Run("Manual", func(t *testing.T) {
 		dialectName, _ := registerDummyDialect(t)
 		cfg := *baseCfg
-		cfg.Dialect = dialectName
+		cfg.ORM.Dialect = dialectName
 		db, err := database.NewWithConn(nil, &Adapter{}, &cfg)
 		require.NoError(t, err)
 		committer := newTestConnPool()
@@ -119,7 +119,7 @@ func TestSession(t *testing.T) {
 	t.Run("Begin_error", func(t *testing.T) {
 		dialectName, _ := registerDummyDialect(t)
 		cfg := *baseCfg
-		cfg.Dialect = dialectName
+		cfg.ORM.Dialect = dialectName
 		db, err := database.NewWithConn(nil, &Adapter{}, &cfg)
 		require.NoError(t, err)
 		beginErr := fmt.Errorf("begin error")
@@ -143,7 +143,7 @@ func TestSession(t *testing.T) {
 	t.Run("Nested_manual", func(t *testing.T) {
 		dialectName, dialector := registerDummyDialect(t)
 		cfg := *baseCfg
-		cfg.Dialect = dialectName
+		cfg.ORM.Dialect = dialectName
 		db, err := database.NewWithConn(nil, &Adapter{}, &cfg)
 		require.NoError(t, err)
 		committer := newTestConnPool()
@@ -180,7 +180,7 @@ func TestSession(t *testing.T) {
 	t.Run("Nested_manual_DisableNestedTransactions", func(t *testing.T) {
 		dialectName, dialector := registerDummyDialect(t)
 		cfg := *baseCfg
-		cfg.Dialect = dialectName
+		cfg.ORM.Dialect = dialectName
 		db, err := database.NewWithConn(nil, &Adapter{}, &cfg)
 		db.DisableNestedTransaction = true
 		require.NoError(t, err)
@@ -218,7 +218,7 @@ func TestSession(t *testing.T) {
 		savepointErr := fmt.Errorf("savepoint error")
 		dialectName, dialector := registerDummyDialect(t)
 		cfg := *baseCfg
-		cfg.Dialect = dialectName
+		cfg.ORM.Dialect = dialectName
 		dialector.savepointErr = savepointErr
 		db, err := database.NewWithConn(nil, &Adapter{}, &cfg)
 		require.NoError(t, err)
@@ -237,7 +237,7 @@ func TestSession(t *testing.T) {
 	t.Run("Transaction", func(t *testing.T) {
 		dialectName, _ := registerDummyDialect(t)
 		cfg := *baseCfg
-		cfg.Dialect = dialectName
+		cfg.ORM.Dialect = dialectName
 		db, err := database.NewWithConn(nil, &Adapter{}, &cfg)
 		require.NoError(t, err)
 		committer := newTestConnPool()
@@ -263,7 +263,7 @@ func TestSession(t *testing.T) {
 	t.Run("Nested_Transaction", func(t *testing.T) {
 		dialectName, dialector := registerDummyDialect(t)
 		cfg := *baseCfg
-		cfg.Dialect = dialectName
+		cfg.ORM.Dialect = dialectName
 		db, err := database.NewWithConn(nil, &Adapter{}, &cfg)
 		require.NoError(t, err)
 		committer := newTestConnPool()
@@ -300,7 +300,7 @@ func TestSession(t *testing.T) {
 	t.Run("Nested_Transaction_savepoint_err", func(t *testing.T) {
 		dialectName, dialector := registerDummyDialect(t)
 		cfg := *baseCfg
-		cfg.Dialect = dialectName
+		cfg.ORM.Dialect = dialectName
 		dialector.savepointErr = fmt.Errorf("savepoint err")
 		db, err := database.NewWithConn(nil, &Adapter{}, &cfg)
 		require.NoError(t, err)
@@ -321,7 +321,7 @@ func TestSession(t *testing.T) {
 	t.Run("Nested_Transaction_DisableNestedTransaction", func(t *testing.T) {
 		dialectName, dialector := registerDummyDialect(t)
 		cfg := *baseCfg
-		cfg.Dialect = dialectName
+		cfg.ORM.Dialect = dialectName
 		db, err := database.NewWithConn(nil, &Adapter{}, &cfg)
 		db.DisableNestedTransaction = true
 		require.NoError(t, err)
@@ -354,7 +354,7 @@ func TestSession(t *testing.T) {
 	t.Run("TransactionError", func(t *testing.T) {
 		dialectName, _ := registerDummyDialect(t)
 		cfg := *baseCfg
-		cfg.Dialect = dialectName
+		cfg.ORM.Dialect = dialectName
 		db, err := database.NewWithConn(nil, &Adapter{}, &cfg)
 		require.NoError(t, err)
 		committer := newTestConnPool()
@@ -377,7 +377,7 @@ func TestSession(t *testing.T) {
 	t.Run("Transaction_Commit_error", func(t *testing.T) {
 		dialectName, _ := registerDummyDialect(t)
 		cfg := *baseCfg
-		cfg.Dialect = dialectName
+		cfg.ORM.Dialect = dialectName
 		db, err := database.NewWithConn(nil, &Adapter{}, &cfg)
 		require.NoError(t, err)
 		commitErr := fmt.Errorf("commit error")

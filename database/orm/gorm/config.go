@@ -12,6 +12,8 @@ import (
 // Config the settings for Config, matching `gorm.Config`.
 // Note that these settings can be manually modified from code after the connection is open.
 type Config struct {
+	// Dialect the name of the GORM dialect (e.g.: "postgres")
+	Dialect string
 	// PrepareStmtMaxSize the max size for the prepared statement cache
 	PrepareStmtMaxSize int
 	// PrepareStmtTTL the prepared statement cache TTL (in seconds)
@@ -35,7 +37,8 @@ var _ database.ORMConfig[Config] = (*Config)(nil)
 
 func (Config) RuleSet() v.RuleSet {
 	return v.RuleSet{
-		{Path: v.CurrentElement, Rules: v.List{v.Object()}},
+		{Path: v.CurrentElement, Rules: v.List{v.Required(), v.Object()}},
+		{Path: "Dialect", Rules: v.List{v.Required(), v.String()}},
 		{Path: "PrepareStmtMaxSize", Rules: v.List{v.Int(), v.Min(0)}},
 		{Path: "PrepareStmtTTL", Rules: v.List{v.Int(), v.Min(0)}},
 		{Path: "CreateBatchSize", Rules: v.List{v.Int(), v.Min(0)}},
@@ -56,6 +59,7 @@ func (Config) RuleSet() v.RuleSet {
 
 func (Config) Default() Config {
 	return Config{
+		Dialect:                                  "",
 		PrepareStmtMaxSize:                       0,
 		PrepareStmtTTL:                           0,
 		CreateBatchSize:                          1000,

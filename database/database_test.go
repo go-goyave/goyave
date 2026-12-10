@@ -1,7 +1,6 @@
 package database
 
 import (
-	"database/sql/driver"
 	"fmt"
 	"regexp"
 	"testing"
@@ -32,27 +31,6 @@ func (d *dummyDialector) Initialize(db *gorm.DB) error {
 	_ = d.DummyDialector.Initialize(db)
 	db.ConnPool = d.conn
 	return nil
-}
-
-type dummyDialect struct {
-	name   string
-	driver driver.Driver
-}
-
-func (d dummyDialect) Attributes() []attribute.KeyValue {
-	return []attribute.KeyValue{semconv.DBSystemNameOtherSQL}
-}
-
-func (d dummyDialect) DSN(_ DSNConfig) string {
-	return d.name
-}
-
-func (d dummyDialect) Driver() driver.Driver {
-	return d.driver
-}
-
-func (d dummyDialect) Open(c gorm.ConnPool) gorm.Dialector {
-	return &dummyDialector{conn: c}
 }
 
 var testConnectionConfig = &Config{
@@ -90,24 +68,10 @@ var testConnectionConfig = &Config{
 }
 
 func TestDatabase(t *testing.T) {
-	t.Run("RegisterDialect_already_exists", func(t *testing.T) {
-		RegisterDriver("dummy", &dummyDialect{})
-		t.Cleanup(func() {
-			mu.Lock()
-			delete(drivers, "dummy")
-			mu.Unlock()
-		})
-		assert.Panics(t, func() {
-			RegisterDriver("dummy", &dummyDialect{})
-		})
-	})
-
 	t.Run("New", func(t *testing.T) {
-		RegisterDriver("dummy", &dummyDialect{})
+		RegisterDriver("dummy", &dummyDriver{})
 		t.Cleanup(func() {
-			mu.Lock()
-			delete(drivers, "dummy")
-			mu.Unlock()
+			removeDriver(t, "dummy")
 		})
 
 		db, err := New(testConnectionConfig)
@@ -152,11 +116,9 @@ func TestDatabase(t *testing.T) {
 	})
 
 	t.Run("silent", func(t *testing.T) {
-		RegisterDriver("dummy", &dummyDialect{})
+		RegisterDriver("dummy", &dummyDriver{})
 		t.Cleanup(func() {
-			mu.Lock()
-			delete(drivers, "dummy")
-			mu.Unlock()
+			removeDriver(t, "dummy")
 		})
 
 		cfg := *testConnectionConfig
@@ -278,11 +240,9 @@ func TestDatabase(t *testing.T) {
 		mockDB, mock, err := sqlmock.NewWithDSN(t.Name(), sqlmock.QueryMatcherOption(sqlmock.QueryMatcherRegexp))
 		require.NoError(t, err)
 
-		RegisterDriver("dummy", &dummyDialect{name: t.Name(), driver: mockDB.Driver()})
+		RegisterDriver("dummy", &dummyDriver{name: t.Name(), driver: mockDB.Driver()})
 		t.Cleanup(func() {
-			mu.Lock()
-			delete(drivers, "dummy")
-			mu.Unlock()
+			removeDriver(t, "dummy")
 		})
 		t.Cleanup(func() {
 			assert.NoError(t, mock.ExpectationsWereMet())

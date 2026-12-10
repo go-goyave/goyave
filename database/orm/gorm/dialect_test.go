@@ -3,6 +3,7 @@ package gorm
 import (
 	"testing"
 
+	"github.com/stretchr/testify/assert"
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 	"gorm.io/gorm/utils/tests"
@@ -64,9 +65,26 @@ func registerDummyDialect(t *testing.T) (string, *dummyDialector) {
 
 func removeDialect(t *testing.T, name string) {
 	t.Helper()
-	mu.Lock()
-	defer mu.Unlock()
+	dialectMu.Lock()
+	defer dialectMu.Unlock()
 	delete(dialects, name)
 }
 
-// TODO
+func TestRegisterDialect(t *testing.T) {
+	t.Cleanup(func() {
+		removeDialect(t, "dialectName")
+	})
+
+	dialector := &tests.DummyDialector{}
+	dialect := func(_ gorm.ConnPool) gorm.Dialector {
+		return dialector
+	}
+	RegisterDialect("dialectName", dialect)
+	registered, exists := getDialect("dialectName")
+	assert.True(t, exists)
+	assert.Same(t, dialect(nil), registered(nil))
+
+	assert.Panics(t, func() {
+		RegisterDialect("dialectName", dialect)
+	})
+}

@@ -1,7 +1,6 @@
 package database
 
 import (
-	"gorm.io/gorm"
 	"goyave.dev/copier"
 	"goyave.dev/goyave/v6/util/errwrap"
 )
@@ -10,7 +9,6 @@ import (
 type Factory[T any] struct {
 	generator func() *T
 	override  *T
-	BatchSize int
 }
 
 // NewFactory create a new Factory.
@@ -19,7 +17,6 @@ func NewFactory[T any](generator func() *T) *Factory[T] {
 	return &Factory[T]{
 		generator: generator,
 		override:  nil,
-		BatchSize: 100,
 	}
 }
 
@@ -51,15 +48,4 @@ func (f *Factory[T]) Generate(count int) []*T {
 		slice = append(slice, record)
 	}
 	return slice
-}
-
-// Save generate a number of records using the given factory,
-// insert them in the database and return the inserted records.
-func (f *Factory[T]) Save(db *gorm.DB, count int) ([]*T, error) {
-	records := f.Generate(count)
-
-	if err := db.CreateInBatches(records, f.BatchSize).Error; err != nil { // TODO dependency to gorm
-		return nil, errwrap.New(err)
-	}
-	return records, nil
 }

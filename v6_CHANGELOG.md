@@ -96,6 +96,7 @@
   db, err := database.NewWithConn(conn, &gormAdapter.Adapter{}, cfg)
   ```
   The dialect used now depends on the cfg.Dialect. Make sure it is blank_imported in your test file.
+  - Factory.Save removed. Use Generate followed by a simple insert using the ORM of your choice. Factory.BatchSize also removed as now unused.
 - Common/Combined log formatters
   - fix nested quotes for the URL field
   - log.Context.Length is now int64 instead of int. It sources the value from response.Size() instead of counting itself.

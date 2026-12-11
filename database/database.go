@@ -76,7 +76,7 @@ func New[ORMType any, ORMCfg ORMConfig[ORMCfg]](adapter ORMAdapter[ORMType, ORMC
 // This is mainly meant to be used in tests in order to use a mock database.
 //
 // OpenTelemetry options are ignored and no metrics are registered since the connection and driver are managed by the caller.
-func NewWithConn[ORMType any, ORMCfg ORMConfig[ORMCfg]](conn *sql.DB, adapter ORMAdapter[ORMType, ORMCfg], cfg *Config[ORMCfg], opts ...Option) (ORMType, error) { // TODO test NewWithConn
+func NewWithConn[ORMType any, ORMCfg ORMConfig[ORMCfg]](conn *sql.DB, adapter ORMAdapter[ORMType, ORMCfg], cfg *Config[ORMCfg], opts ...Option) (ORMType, error) {
 	var zero ORMType
 	o := &options{}
 	for _, opt := range opts {

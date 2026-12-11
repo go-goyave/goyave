@@ -1,4 +1,4 @@
-package database
+package gorm
 
 import (
 	"database/sql/driver"
@@ -11,9 +11,22 @@ import (
 	"github.com/samber/lo"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
+	"goyave.dev/goyave/v6/database"
 )
+
+type TestUser struct {
+	Name  string `gorm:"type:varchar(100)"`
+	Email string `gorm:"type:varchar(100)"`
+	ID    uint   `gorm:"primaryKey"`
+}
+
+func userGenerator() *TestUser {
+	return &TestUser{
+		Name:  "John Doe",
+		Email: "johndoe@example.org",
+	}
+}
 
 type TestArticle struct {
 	Author *TestUser `gorm:"foreignKey:AuthorID"`
@@ -62,36 +75,32 @@ func generateRowsWithAuthor(count int) (*sqlmock.Rows, *sqlmock.Rows, []*TestArt
 }
 
 func preparePaginatorTest(t *testing.T) (*gorm.DB, sqlmock.Sqlmock) {
-	cfg := &Config{
-		Dialect:            "sqlmock",
-		DatabaseName:       "paginator_test.db",
+	t.Helper()
+	registerTestDialect(t)
+	cfg := &database.Config[Config]{
 		MaxIdleConnections: 1,
 		Debug:              false,
-		GORM:               GORMConfig{}, // Disabling PrepareStmt is important to avoid errors caused by mock
+		ORM: Config{
+			Dialect: testDialectName,
+			// Disabling PrepareStmt is important to avoid errors caused by mock
+		},
 	}
 
+	adapter := &Adapter{}
 	mockDB, mock, err := sqlmock.New(sqlmock.QueryMatcherOption(sqlmock.QueryMatcherRegexp))
 	require.NoError(t, err)
 
-	dialector := &sqlite.Dialector{
-		DriverName: "sqlite3_timeout_test",
-		DSN:        fmt.Sprintf("file:%s?%s", cfg.DatabaseName, cfg.Options),
-		Conn:       mockDB,
+	db, err := database.NewWithConn(mockDB, adapter, cfg)
+	if err != nil {
+		_ = mockDB.Close()
+		require.NoError(t, err)
 	}
-
 	t.Cleanup(func() {
 		mock.ExpectClose()
-		assert.NoError(t, mockDB.Close())
+		require.NoError(t, adapter.Close(db))
 		assert.NoError(t, mock.ExpectationsWereMet())
 	})
 
-	// The SQLite dialector selects the sqlite version first to know which callback clauses it can use.
-	mock.ExpectQuery(regexp.QuoteMeta(`select sqlite_version()`)).WillReturnRows(sqlmock.NewRows([]string{"version"}).AddRow("3.53.4"))
-
-	db, err := NewFromDialector(cfg, dialector)
-	if err != nil {
-		require.NoError(t, err)
-	}
 	return db, mock
 }
 
@@ -106,7 +115,7 @@ func TestPaginator(t *testing.T) {
 		assert.Equal(t, 5, p.PageSize)
 		assert.Equal(t, &articles, p.Records)
 
-		mock.ExpectQuery(regexp.QuoteMeta("SELECT count(*) FROM `test_articles`")).
+		mock.ExpectQuery(regexp.QuoteMeta(`SELECT count(*) FROM "test_articles"`)).
 			WillReturnRows(sqlmock.NewRows([]string{"count(*)"}).AddRow(11))
 
 		err := p.UpdatePageInfo()
@@ -129,9 +138,10 @@ func TestPaginator(t *testing.T) {
 
 		rows, want := generateRows(2)
 		mock.ExpectBegin()
-		mock.ExpectQuery(regexp.QuoteMeta("SELECT count(*) FROM `test_articles`")).
+		mock.ExpectQuery(regexp.QuoteMeta(`SELECT count(*) FROM "test_articles"`)).
 			WillReturnRows(sqlmock.NewRows([]string{"count(*)"}).AddRow(12))
-		mock.ExpectQuery(regexp.QuoteMeta("SELECT * FROM `test_articles` LIMIT 5 OFFSET 10")).
+		mock.ExpectQuery(regexp.QuoteMeta(`SELECT * FROM "test_articles" LIMIT $1 OFFSET $2`)).
+			WithArgs(5, 10).
 			WillReturnRows(rows)
 		mock.ExpectCommit()
 
@@ -151,7 +161,7 @@ func TestPaginator(t *testing.T) {
 		p := NewPaginator(db, 3, 5, &articles)
 
 		mock.ExpectBegin()
-		mock.ExpectQuery(regexp.QuoteMeta("SELECT count(*) FROM `test_articles`")).
+		mock.ExpectQuery(regexp.QuoteMeta(`SELECT count(*) FROM "test_articles"`)).
 			WillReturnRows(sqlmock.NewRows([]string{"count(*)"}).AddRow(0))
 		mock.ExpectCommit()
 
@@ -173,7 +183,7 @@ func TestPaginator(t *testing.T) {
 		p := NewPaginator(db, 2, 5, &articles)
 
 		mock.ExpectBegin()
-		mock.ExpectQuery(regexp.QuoteMeta("SELECT count(*) FROM `test_articles` WHERE `not_a_column` = ?")).
+		mock.ExpectQuery(regexp.QuoteMeta(`SELECT count(*) FROM "test_articles" WHERE "not_a_column" = $1`)).
 			WithArgs(1).
 			WillReturnError(fmt.Errorf("not_a_column does not exist on table test_articles"))
 		mock.ExpectRollback()
@@ -193,8 +203,8 @@ func TestPaginator(t *testing.T) {
 		p.Total = 11
 
 		mock.ExpectBegin()
-		mock.ExpectQuery(regexp.QuoteMeta("SELECT * FROM `test_articles`  WHERE `not_a_column` = ? LIMIT 5 OFFSET 5")).
-			WithArgs(1).
+		mock.ExpectQuery(regexp.QuoteMeta(`SELECT * FROM "test_articles" WHERE "not_a_column" = $1 LIMIT $2 OFFSET $3`)).
+			WithArgs(1, 5, 5).
 			WillReturnError(fmt.Errorf("not_a_column does not exist on table test_articles"))
 		mock.ExpectRollback()
 
@@ -212,13 +222,13 @@ func TestPaginator(t *testing.T) {
 
 		articleRows, authorRows, want := generateRowsWithAuthor(3)
 		mock.ExpectBegin()
-		mock.ExpectQuery(regexp.QuoteMeta("SELECT count(*) FROM `test_articles` WHERE id > ?")).
+		mock.ExpectQuery(regexp.QuoteMeta(`SELECT count(*) FROM "test_articles" WHERE id > $1`)).
 			WithArgs(9).
 			WillReturnRows(sqlmock.NewRows([]string{"count(*)"}).AddRow(3))
-		mock.ExpectQuery(regexp.QuoteMeta("SELECT `id`,`title`,`author_id` FROM `test_articles` WHERE id > ? LIMIT 5")).
-			WithArgs(9).
+		mock.ExpectQuery(regexp.QuoteMeta(`SELECT "id","title","author_id" FROM "test_articles" WHERE id > $1 LIMIT $2`)).
+			WithArgs(9, 5).
 			WillReturnRows(articleRows)
-		mock.ExpectQuery(regexp.QuoteMeta("SELECT * FROM `test_users` WHERE `test_users`.`id` IN (?,?,?)")).
+		mock.ExpectQuery(regexp.QuoteMeta(`SELECT * FROM "test_users" WHERE "test_users"."id" IN ($1,$2,$3)`)).
 			WithArgs(lo.Map(want, func(a *TestArticle, _ int) driver.Value { return a.AuthorID })...).
 			WillReturnRows(authorRows)
 		mock.ExpectCommit()
@@ -246,10 +256,10 @@ func TestPaginator(t *testing.T) {
 
 		rows, want := generateRows(2)
 		mock.ExpectBegin()
-		mock.ExpectQuery(regexp.QuoteMeta(countQuery)).
+		mock.ExpectQuery(regexp.QuoteMeta(`SELECT count(*) FROM test_articles WHERE id > $1`)).
 			WithArgs(9).
 			WillReturnRows(sqlmock.NewRows([]string{"count(*)"}).AddRow(2))
-		mock.ExpectQuery(regexp.QuoteMeta(query+" LIMIT ?")).
+		mock.ExpectQuery(regexp.QuoteMeta(`SELECT id, title FROM test_articles WHERE id > $1 LIMIT $2`)).
 			WithArgs(9, 5).
 			WillReturnRows(rows)
 		mock.ExpectCommit()
@@ -270,10 +280,10 @@ func TestPaginator(t *testing.T) {
 		p.Raw(query, queryVars, countQuery, queryVars)
 
 		mock.ExpectBegin()
-		mock.ExpectQuery(regexp.QuoteMeta(countQuery)).
+		mock.ExpectQuery(regexp.QuoteMeta(`SELECT count(*) FROM test_articles WHERE id > $1`)).
 			WithArgs(9).
 			WillReturnRows(sqlmock.NewRows([]string{"count(*)"}).AddRow(2))
-		mock.ExpectQuery(regexp.QuoteMeta(query+" LIMIT ? OFFSET ?")).
+		mock.ExpectQuery(regexp.QuoteMeta(`SELECT id, title FROM test_articles WHERE id > $1 LIMIT $2 OFFSET $3`)).
 			WithArgs(9, 5, 5).
 			WillReturnRows(sqlmock.NewRows([]string{}))
 		mock.ExpectCommit()

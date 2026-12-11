@@ -81,7 +81,6 @@
   - Database timeout plugin now works on Scan too. It doesn't work on Row() and Rows().
   - Database New and NewFromDialector don't take a logger as parameter anymore. Logs are defined by config DatabaseConnection.Debug now.
   - Database New takes variadic Option for OpenTelemetry configuration. This may be extended in the future. (Logic: settings that cannot be serialized use this pattern, the rest use the regular config system)
-  - Database Exist/Unique added: helpers to avoid having to implement simple exist/unique queries (especially for checking slices)
   - Added helper Close to close the db used by a GORM instance.
   - Database logs now retrieve the slogger from the context.
   - Dialects have been renamed Drivers and are now structures implementing database.Driver. This allows the database package to open the connection itself for open telemetry driver wrapping. The DSN templating system is removed in favor of explicit DSN building. They are now registered with database.RegisterDriver instead of database.Register.
@@ -97,6 +96,8 @@
   ```
   The dialect used now depends on the cfg.Dialect. Make sure it is blank_imported in your test file.
   - Factory.Save removed. Use Generate followed by a simple insert using the ORM of your choice. Factory.BatchSize also removed as now unused.
+  - Exist/Unique added for GORM: helpers to avoid having to implement simple exist/unique queries (especially for checking slices)
+  - `Paginator` moved to the GORM adapter package.
 - Common/Combined log formatters
   - fix nested quotes for the URL field
   - log.Context.Length is now int64 instead of int. It sources the value from response.Size() instead of counting itself.

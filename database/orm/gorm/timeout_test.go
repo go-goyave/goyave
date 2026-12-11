@@ -17,12 +17,6 @@ import (
 	"goyave.dev/goyave/v6/database"
 )
 
-type TestUser struct {
-	Name  string `gorm:"type:varchar(100)"`
-	Email string `gorm:"type:varchar(100)"`
-	ID    uint   `gorm:"primaryKey"`
-}
-
 func prepareTimeoutTest(t *testing.T, timeout int) (*gorm.DB, sqlmock.Sqlmock) {
 	t.Helper()
 	registerTestDialect(t)

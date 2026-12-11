@@ -1,20 +1,18 @@
 package database
 
 import (
-	"fmt"
+	"database/sql"
 	"regexp"
 	"testing"
-	"time"
 
 	"github.com/DATA-DOG/go-sqlmock"
 	"github.com/XSAM/otelsql"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/metric"
 	semconv "go.opentelemetry.io/otel/semconv/v1.43.0"
-	"gorm.io/driver/sqlite"
-	"gorm.io/gorm"
-	"gorm.io/gorm/utils/tests"
+	"goyave.dev/goyave/v6/validation"
 
 	sdkmetric "go.opentelemetry.io/otel/sdk/metric"
 	"go.opentelemetry.io/otel/sdk/metric/metricdata"
@@ -22,19 +20,39 @@ import (
 	"go.opentelemetry.io/otel/sdk/trace/tracetest"
 )
 
-type dummyDialector struct {
-	tests.DummyDialector
-	conn gorm.ConnPool
+type mockORMConfig struct{}
+
+func (m mockORMConfig) Default() mockORMConfig {
+	return mockORMConfig{}
 }
 
-func (d *dummyDialector) Initialize(db *gorm.DB) error {
-	_ = d.DummyDialector.Initialize(db)
-	db.ConnPool = d.conn
-	return nil
+func (m mockORMConfig) RuleSet() validation.RuleSet {
+	return validation.RuleSet{
+		{Path: validation.CurrentElement, Rules: validation.List{validation.Object()}},
+	}
 }
 
-var testConnectionConfig = &Config{
-	Dialect:                    "dummy",
+type mockORMAdapter struct {
+	reg metric.Registration
+	cfg *Config[mockORMConfig]
+}
+
+func (m *mockORMAdapter) Close(db *sql.DB) error {
+	if m.reg != nil {
+		_ = m.reg.Unregister()
+	}
+	return db.Close()
+}
+
+func (m *mockORMAdapter) Open(conn *sql.DB, cfg *Config[mockORMConfig], reg metric.Registration) (*sql.DB, error) {
+	m.reg = reg
+	m.cfg = cfg
+	// We return the conn as-is because in this test we don't need an actual ORM instance.
+	return conn, nil
+}
+
+var testConnectionConfig = &Config[mockORMConfig]{
+	Driver:                     "dummy",
 	Host:                       "localhost",
 	Port:                       5432,
 	DatabaseName:               "dbname",
@@ -48,173 +66,69 @@ var testConnectionConfig = &Config{
 	DefaultReadQueryTimeoutMs:  123,
 	DefaultWriteQueryTimeoutMs: 123,
 	Debug:                      true,
-	GORM: GORMConfig{
-		SkipDefaultTransaction:                   true,
-		PrepareStmtMaxSize:                       123,
-		PrepareStmtTTL:                           123,
-		CreateBatchSize:                          123,
-		PrepareStmt:                              false,
-		DryRun:                                   true,
-		DisableNestedTransaction:                 true,
-		AllowGlobalUpdate:                        true,
-		DisableAutomaticPing:                     true,
-		FullSaveAssociations:                     true,
-		QueryFields:                              true,
-		PropagateUnscoped:                        true,
-		TranslateError:                           true,
-		DisableForeignKeyConstraintWhenMigrating: true,
-		IgnoreRelationshipsWhenMigrating:         true,
-	},
+	ORM:                        mockORMConfig{},
 }
 
 func TestDatabase(t *testing.T) {
 	t.Run("New", func(t *testing.T) {
-		RegisterDriver("dummy", &dummyDriver{})
-		t.Cleanup(func() {
-			removeDriver(t, "dummy")
-		})
+		sqlDriver := &mockSQLDriver{}
+		RegisterDriver("dummy", &dummyDriver{driver: sqlDriver})
+		t.Cleanup(func() { removeDriver(t, "dummy") })
 
-		db, err := New(testConnectionConfig)
+		adapter := &mockORMAdapter{}
+		db, err := New(adapter, testConnectionConfig) // Options currently only matter for OpenTelemetry so we don't test them here.
 		require.NoError(t, err)
-		require.NotNil(t, db)
+		assert.NotNil(t, db)
 
-		if assert.NotNil(t, db.Logger) {
-			assert.IsType(t, &Logger{}, db.Logger)
-		}
+		// At this point the connector hasn't been called
+		// Ping to force calling Open
+		require.NoError(t, db.Ping())
 
-		// Can't check log level (gorm logger unexported)
-		assert.Equal(t, testConnectionConfig.GORM.SkipDefaultTransaction, db.SkipDefaultTransaction)
-		assert.Equal(t, testConnectionConfig.GORM.AllowGlobalUpdate, db.AllowGlobalUpdate)
-		assert.Equal(t, testConnectionConfig.GORM.CreateBatchSize, db.CreateBatchSize)
-		assert.Equal(t, testConnectionConfig.GORM.DisableAutomaticPing, db.DisableAutomaticPing)
-		assert.Equal(t, testConnectionConfig.GORM.DisableForeignKeyConstraintWhenMigrating, db.DisableForeignKeyConstraintWhenMigrating)
-		assert.Equal(t, testConnectionConfig.GORM.DisableNestedTransaction, db.DisableNestedTransaction)
-		assert.Equal(t, testConnectionConfig.GORM.DryRun, db.DryRun)
-		assert.Equal(t, testConnectionConfig.GORM.FullSaveAssociations, db.FullSaveAssociations)
-		assert.Equal(t, testConnectionConfig.GORM.IgnoreRelationshipsWhenMigrating, db.IgnoreRelationshipsWhenMigrating)
-		assert.Equal(t, testConnectionConfig.GORM.PrepareStmt, db.PrepareStmt)
-		assert.Equal(t, testConnectionConfig.GORM.PrepareStmtMaxSize, db.PrepareStmtMaxSize)
-		assert.Equal(t, time.Duration(testConnectionConfig.GORM.PrepareStmtTTL)*time.Second, db.PrepareStmtTTL)
-		assert.Equal(t, testConnectionConfig.GORM.PropagateUnscoped, db.PropagateUnscoped)
-		assert.Equal(t, testConnectionConfig.GORM.QueryFields, db.QueryFields)
-		assert.Equal(t, testConnectionConfig.GORM.TranslateError, db.TranslateError)
+		// Now that the mock connection is "open", we can check the DSN that was used matches the given config.
+		assert.Equal(t, "host=localhost port=5432 name=dbname username=user password=secret option=value", sqlDriver.dsn)
+		assert.Equal(t, testConnectionConfig, adapter.cfg)
 
-		// Cannot check the max open conns, idle conns and lifetime
+		assert.Equal(t, 123, db.Stats().MaxOpenConnections)
+		// Cannot check the max idle conns and lifetime
+		// We assume they've been set too since max open conn was set
 
-		plugin, ok := db.Plugins[(&TimeoutPlugin{}).Name()]
-		if assert.True(t, ok) {
-			timeoutPlugin, ok := plugin.(*TimeoutPlugin)
-			if assert.True(t, ok) {
-				assert.Equal(t, 123*time.Millisecond, timeoutPlugin.ReadTimeout)
-				assert.Equal(t, 123*time.Millisecond, timeoutPlugin.WriteTimeout)
-			}
-		}
-
-		assert.Equal(t, "dummy", db.Name())
-
-		assert.NoError(t, Close(db))
+		require.NoError(t, adapter.Close(db))
 	})
 
-	t.Run("silent", func(t *testing.T) {
-		RegisterDriver("dummy", &dummyDriver{})
-		t.Cleanup(func() {
-			removeDriver(t, "dummy")
-		})
+	t.Run("NewWithConn", func(t *testing.T) {
+		sqlDriver := &mockSQLDriver{}
+		conn := sql.OpenDB(connector{driver: sqlDriver, dsn: t.Name()})
 
-		cfg := *testConnectionConfig
-		cfg.Debug = false
-		db, err := New(&cfg)
+		adapter := &mockORMAdapter{}
+		db, err := NewWithConn(conn, adapter, testConnectionConfig) // Options currently only matter for OpenTelemetry so we don't test them here.
 		require.NoError(t, err)
-		require.NotNil(t, db)
+		assert.NotNil(t, db)
+		assert.Same(t, conn, db) // The mockORMAdapter returns the conn as-is.
 
-		require.NotNil(t, db.Logger)
-		assert.IsType(t, &DiscardLogger{}, db.Logger)
-	})
+		// At this point the connector hasn't been called
+		// Ping to force calling Open
+		require.NoError(t, db.Ping())
 
-	t.Run("NewFromDialector", func(t *testing.T) {
-		db, err := NewFromDialector(testConnectionConfig, tests.DummyDialector{})
-		require.NoError(t, err)
-		require.NotNil(t, db)
+		// Now that the mock connection is "open", we can check the DSN that was used matches the given config.
+		assert.Equal(t, t.Name(), sqlDriver.dsn)
+		assert.Equal(t, testConnectionConfig, adapter.cfg)
 
-		// Can't check log level (gorm logger unexported)
-		assert.Equal(t, testConnectionConfig.GORM.SkipDefaultTransaction, db.SkipDefaultTransaction)
-		assert.Equal(t, testConnectionConfig.GORM.AllowGlobalUpdate, db.AllowGlobalUpdate)
-		assert.Equal(t, testConnectionConfig.GORM.CreateBatchSize, db.CreateBatchSize)
-		assert.Equal(t, testConnectionConfig.GORM.DisableAutomaticPing, db.DisableAutomaticPing)
-		assert.Equal(t, testConnectionConfig.GORM.DisableForeignKeyConstraintWhenMigrating, db.DisableForeignKeyConstraintWhenMigrating)
-		assert.Equal(t, testConnectionConfig.GORM.DisableNestedTransaction, db.DisableNestedTransaction)
-		assert.Equal(t, testConnectionConfig.GORM.DryRun, db.DryRun)
-		assert.Equal(t, testConnectionConfig.GORM.FullSaveAssociations, db.FullSaveAssociations)
-		assert.Equal(t, testConnectionConfig.GORM.IgnoreRelationshipsWhenMigrating, db.IgnoreRelationshipsWhenMigrating)
-		assert.Equal(t, testConnectionConfig.GORM.PrepareStmt, db.PrepareStmt)
-		assert.Equal(t, testConnectionConfig.GORM.PrepareStmtMaxSize, db.PrepareStmtMaxSize)
-		assert.Equal(t, time.Duration(testConnectionConfig.GORM.PrepareStmtTTL)*time.Second, db.PrepareStmtTTL)
-		assert.Equal(t, testConnectionConfig.GORM.PropagateUnscoped, db.PropagateUnscoped)
-		assert.Equal(t, testConnectionConfig.GORM.QueryFields, db.QueryFields)
-		assert.Equal(t, testConnectionConfig.GORM.TranslateError, db.TranslateError)
+		assert.Equal(t, 123, db.Stats().MaxOpenConnections)
+		// Cannot check the max idle conns and lifetime
+		// We assume they've been set too since max open conn was set
 
-		// Cannot check the max open conns, idle conns and lifetime
-
-		plugin, ok := db.Plugins[(&TimeoutPlugin{}).Name()]
-		if assert.True(t, ok) {
-			timeoutPlugin, ok := plugin.(*TimeoutPlugin)
-			if assert.True(t, ok) {
-				assert.Equal(t, 123*time.Millisecond, timeoutPlugin.ReadTimeout)
-				assert.Equal(t, 123*time.Millisecond, timeoutPlugin.WriteTimeout)
-			}
-		}
-
-		assert.Equal(t, "dummy", db.Name())
+		require.NoError(t, adapter.Close(db))
 	})
 
 	t.Run("New_unknown_driver", func(t *testing.T) {
-		cfg := &Config{
-			Dialect: "notadriver",
-			Debug:   false,
+		cfg := &Config[mockORMConfig]{
+			Driver: "notadriver",
+			Debug:  false,
 		}
-		db, err := New(cfg)
+		db, err := New(&mockORMAdapter{}, cfg)
 		assert.Nil(t, db)
 		require.Error(t, err)
-		assert.Equal(t, "DB dialect \"notadriver\" not supported, forgotten import?", err.Error())
-	})
-
-	t.Run("SQLite_query", func(t *testing.T) {
-		cfg := &Config{
-			Dialect:            "sqlmock",
-			DatabaseName:       "database_test.db",
-			MaxIdleConnections: 1,
-			Debug:              false,
-			GORM:               GORMConfig{}, // Disabling PrepareStmt is important to avoid errors caused by mock
-		}
-
-		mockDB, mock, err := sqlmock.New(sqlmock.QueryMatcherOption(sqlmock.QueryMatcherRegexp))
-		require.NoError(t, err)
-
-		dialector := &sqlite.Dialector{
-			DriverName: "sqlite3_timeout_test",
-			DSN:        fmt.Sprintf("file:%s?%s", cfg.DatabaseName, cfg.Options),
-			Conn:       mockDB,
-		}
-
-		// The SQLite dialector selects the sqlite version first to know which callback clauses it can use.
-		mock.ExpectQuery(regexp.QuoteMeta(`select sqlite_version()`)).WillReturnRows(sqlmock.NewRows([]string{"version"}).AddRow("3.53.4"))
-
-		db, err := NewFromDialector(cfg, dialector)
-		if err != nil {
-			require.NoError(t, err)
-		}
-		t.Cleanup(func() {
-			mock.ExpectClose()
-			assert.NoError(t, Close(db))
-			assert.NoError(t, mock.ExpectationsWereMet())
-		})
-
-		mock.ExpectQuery(regexp.QuoteMeta("SELECT name FROM `pragma_database_list`")).WillReturnRows(sqlmock.NewRows([]string{"name"}).AddRow("main"))
-
-		dbNames := []string{}
-		res := db.Table("pragma_database_list").Select("name").Find(&dbNames)
-		require.NoError(t, res.Error)
-		assert.Equal(t, []string{"main"}, dbNames)
+		assert.ErrorContains(t, err, "DB driver \"notadriver\" not supported, forgotten import? (import goyave.dev/goyave/v6/database/driver/<name>)")
 	})
 
 	t.Run("OpenTelemetry", func(t *testing.T) {
@@ -240,7 +154,7 @@ func TestDatabase(t *testing.T) {
 		mockDB, mock, err := sqlmock.NewWithDSN(t.Name(), sqlmock.QueryMatcherOption(sqlmock.QueryMatcherRegexp))
 		require.NoError(t, err)
 
-		RegisterDriver("dummy", &dummyDriver{name: t.Name(), driver: mockDB.Driver()})
+		RegisterDriver("dummy", &dummyDriver{dsnOverride: t.Name(), driver: mockDB.Driver()})
 		t.Cleanup(func() {
 			removeDriver(t, "dummy")
 		})
@@ -250,15 +164,17 @@ func TestDatabase(t *testing.T) {
 
 		mock.ExpectQuery(regexp.QuoteMeta("SELECT 1")).WillReturnRows(sqlmock.NewRows([]string{"1"}).AddRow(1))
 
-		cfg := &Config{
-			Dialect:            "dummy",
+		cfg := &Config[mockORMConfig]{
+			Driver:             "dummy",
 			DatabaseName:       "database_test.db",
 			MaxIdleConnections: 1,
 			Debug:              false,
-			GORM:               GORMConfig{},
+			ORM:                mockORMConfig{},
 		}
 
+		adapter := &mockORMAdapter{}
 		db, err := New(
+			adapter,
 			cfg,
 			WithTraceProvider(traceProvider),
 			WithMeterProvider(meterProvider),
@@ -268,8 +184,13 @@ func TestDatabase(t *testing.T) {
 		require.NotNil(t, db)
 
 		dst := int64(0)
-		err = db.Raw("SELECT 1").Scan(&dst).Error
+		rows, err := db.QueryContext(t.Context(), "SELECT 1")
 		require.NoError(t, err)
+		rows.Next()
+		require.NoError(t, rows.Scan(&dst))
+		require.NoError(t, rows.Err())
+		require.NoError(t, rows.Close()) //nolint:sqlclosecheck // We want to close rows before asserting the spans. The sql.rows span is finished when rows are closed.
+		assert.Equal(t, int64(1), dst)
 
 		spans := spanRecorder.Ended()
 		if assert.Len(t, spans, 2) { // sql.conn.query + sql.rows
@@ -297,15 +218,6 @@ func TestDatabase(t *testing.T) {
 		// No need for more assertions on the metrics, it would be like re-testing the entire otelsql instrumentation.
 
 		mock.ExpectClose()
-		assert.NoError(t, Close(db)) // Should unregister the meter
-	})
-
-	t.Run("Close_invalid_db", func(t *testing.T) {
-		db := &gorm.DB{}
-		assert.NoError(t, Close(db))
-
-		db.Statement = &gorm.Statement{}
-		db.Config = &gorm.Config{}
-		assert.NoError(t, Close(db))
+		assert.NoError(t, adapter.Close(db)) // Should unregister the meter
 	})
 }

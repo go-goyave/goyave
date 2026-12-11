@@ -35,7 +35,7 @@ func New[ORMType any, ORMCfg ORMConfig[ORMCfg]](adapter ORMAdapter[ORMType, ORMC
 
 	driver, ok := getDriver(cfg.Driver)
 	if !ok {
-		return zero, errwrap.Errorf("DB dialect %q not supported, forgotten import? (import goyave.dev/goyave/v6/database/driver/<name>)", cfg.Driver)
+		return zero, errwrap.Errorf("DB driver %q not supported, forgotten import? (import goyave.dev/goyave/v6/database/driver/<name>)", cfg.Driver)
 	}
 
 	connector := connector{
@@ -54,7 +54,7 @@ func New[ORMType any, ORMCfg ORMConfig[ORMCfg]](adapter ORMAdapter[ORMType, ORMC
 	}
 
 	var reg metric.Registration
-	if o != nil && o.otelMeterProvider != nil {
+	if o.otelMeterProvider != nil {
 		var err error
 		reg, err = otelsql.RegisterDBStatsMetrics(sqlDB, o.getOTelOptions(driver)...)
 		if err != nil {
@@ -72,7 +72,7 @@ func New[ORMType any, ORMCfg ORMConfig[ORMCfg]](adapter ORMAdapter[ORMType, ORMC
 	return db, nil
 }
 
-// NewWithConn create a new ORM using the provided [*sql.DB] connection.
+// NewWithConn create a new ORM using the provided [*sql.DB].
 // This is mainly meant to be used in tests in order to use a mock database.
 //
 // OpenTelemetry options are ignored and no metrics are registered since the connection and driver are managed by the caller.

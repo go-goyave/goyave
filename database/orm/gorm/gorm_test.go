@@ -78,8 +78,6 @@ func TestAdapter(t *testing.T) {
 		assert.Equal(t, testConfig.QueryFields, db.QueryFields)
 		assert.Equal(t, testConfig.TranslateError, db.TranslateError)
 
-		// Cannot check the max open conns, idle conns and lifetime
-
 		assert.Equal(t, testDialectName, db.Name())
 
 		// Requirement: OpenTelemetry registration and unregistration

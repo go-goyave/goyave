@@ -79,7 +79,6 @@
 - Database:
   - Paginator: fetch query isn't executed anymore if the count query returns 0.
   - Database timeout plugin now works on Scan too. It doesn't work on Row() and Rows().
-  - Fixed a context leak in database timeout plugin if another plugin replaces the context. 
   - Database `New` and `NewWithConn` (formerly `NewFromDialector`) don't take a logger as parameter anymore. Logs are defined by config `database.Config.Debug` now.
   - Database `New` takes variadic Option for OpenTelemetry configuration. This may be extended in the future. (Logic: settings that cannot be serialized use this pattern, the rest use the regular config system)
   - Added helper Close to close the db used by a GORM instance.

@@ -31,9 +31,9 @@ type Config[ORMCfg ORMConfig[ORMCfg]] struct {
 	// Driver the name of the SQL driver (e.g.: "postgres")
 	Driver string
 
-	DSNConfig
-
 	ORM ORMCfg
+
+	DSNConfig
 
 	// MaxOpenConnections the maximum number of open connections to the database.
 	// If equal to 0, there is no limit on the number of connections.

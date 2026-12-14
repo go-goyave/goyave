@@ -14,8 +14,6 @@ import (
 	"goyave.dev/goyave/v6/config"
 	"goyave.dev/goyave/v6/slogx"
 	"goyave.dev/goyave/v6/util/testutil"
-
-	_ "goyave.dev/goyave/v6/database/dialect/sqlite"
 )
 
 type TestUser struct {

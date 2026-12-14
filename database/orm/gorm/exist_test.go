@@ -1,4 +1,4 @@
-package database
+package gorm
 
 import (
 	"fmt"
@@ -135,7 +135,7 @@ func TestExist(t *testing.T) {
 		e := NewExist[struct{}]("table", "column")
 		indexes, err := e.CheckSlice(db, []struct{}{})
 		assert.Nil(t, indexes)
-		assert.ErrorContains(t, err, "database.Exist: value of type T (struct {}) is not supported for Clickhouse. You must provide a Transform function")
+		assert.ErrorContains(t, err, "gorm.Exist: value of type T (struct {}) is not supported for Clickhouse. You must provide a Transform function")
 	})
 
 	t.Run("Check", func(t *testing.T) {
@@ -293,7 +293,7 @@ func TestUnique(t *testing.T) {
 		e := NewUnique[struct{}]("table", "column")
 		indexes, err := e.CheckSlice(db, []struct{}{})
 		assert.Nil(t, indexes)
-		assert.ErrorContains(t, err, "database.Exist: value of type T (struct {}) is not supported for Clickhouse. You must provide a Transform function")
+		assert.ErrorContains(t, err, "gorm.Exist: value of type T (struct {}) is not supported for Clickhouse. You must provide a Transform function")
 	})
 
 	t.Run("Check", func(t *testing.T) {

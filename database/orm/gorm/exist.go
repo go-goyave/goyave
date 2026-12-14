@@ -1,4 +1,4 @@
-package database
+package gorm
 
 import (
 	"fmt"
@@ -13,8 +13,6 @@ import (
 	"gorm.io/gorm/clause"
 	"goyave.dev/goyave/v6/util/errwrap"
 )
-
-// TODO dependency to gorm
 
 // clickhouseTypes mapping of Go types to Clickhouse types can be found here:
 // https://github.com/ClickHouse/clickhouse-go/blob/main/TYPES.md
@@ -184,7 +182,7 @@ func (e Exist[T]) buildClickhouseSliceQuery(db *gorm.DB, values []T, condition b
 	var zeroVal T
 	paramType, ok := clickhouseTypes[reflect.TypeOf(zeroVal)]
 	if !ok && e.Transform == nil {
-		return nil, errwrap.Errorf("database.Exist: value of type T (%T) is not supported for Clickhouse. You must provide a Transform function", zeroVal)
+		return nil, errwrap.Errorf("gorm.Exist: value of type T (%T) is not supported for Clickhouse. You must provide a Transform function", zeroVal)
 	}
 
 	for i, val := range values {

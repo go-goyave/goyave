@@ -114,12 +114,12 @@ type options struct {
 	otelOptions       []otelsql.Option
 }
 
-func (o options) getOTelOptions(dialect Driver) []otelsql.Option {
-	if dialect == nil {
+func (o options) getOTelOptions(driver Driver) []otelsql.Option {
+	if driver == nil {
 		return []otelsql.Option{}
 	}
 	opts := make([]otelsql.Option, 0, 3+len(o.otelOptions))
-	opts = append(opts, otelsql.WithAttributes(dialect.Attributes()...))
+	opts = append(opts, otelsql.WithAttributes(driver.Attributes()...))
 	if o.otelMeterProvider != nil {
 		opts = append(opts, otelsql.WithMeterProvider(o.otelMeterProvider))
 	}

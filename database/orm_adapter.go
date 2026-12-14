@@ -7,7 +7,7 @@ import (
 )
 
 // ORMAdapter is an abstraction for [New] and [NewWithConn] ORM-wrapped connections.
-// The adapter is responsible of configuring the ORM according to Goyave's requirements:
+// The adapter is responsible for configuring the ORM according to Goyave's requirements:
 //   - Providing all possible configuration for the ORM via the `CfgType` and applying them on [ORMAdapter.Open].
 //   - Hooking the ORM's internal logger to the unified slogger using the [goyave.dev/goyave/v6/slogx] package.
 //   - Honoring the [Config.Debug] flag. If the flag is true, all executed queries should be logged in the unified slogger.
@@ -17,7 +17,7 @@ import (
 //   - Unregistering the OpenTelemetry [metric.Registration] on close.
 //
 // For complete ORM support, the ORM adapter package should also provide implementation of:
-//   - the [session.Session] interface
+//   - the [goyave.dev/goyave/v6/util/session.Session] interface
 //   - a paginator
 //   - an "exist" and "unique" database helpers for checking the existence of records, supporting single check and slice checks
 type ORMAdapter[T any, CfgType ORMConfig[CfgType]] interface {

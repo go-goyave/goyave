@@ -50,7 +50,7 @@ func paginateScope(page, pageSize int) func(db *gorm.DB) *gorm.DB {
 //
 //	articles := []model.Article{}
 //	tx := db.Where("title LIKE ?", "%"+sqlutil.EscapeLike(search)+"%")
-//	paginator := database.NewPaginator(tx, page, pageSize, &articles)
+//	paginator := gorm.NewPaginator(tx, page, pageSize, &articles)
 func NewPaginator[T any](db *gorm.DB, page, pageSize int, dest *[]T) *Paginator[T] {
 	return &Paginator[T]{
 		DB:          db,

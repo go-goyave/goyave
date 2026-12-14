@@ -68,7 +68,7 @@ type Options struct {
 	// LangFS the file system from which the language files
 	// will be loaded. This file system is expected to contain
 	// a `resources/lang` directory.
-	// If not provided, uses `osfs.FS` as a default.
+	// If not provided, uses [osfs.FS] as a default.
 	LangFS fsutil.FS
 
 	// HTTP2 configures HTTP/2 connections.
@@ -82,7 +82,7 @@ type Options struct {
 
 	// ConnState specifies an optional callback function that is
 	// called when a client connection changes state. See the
-	// `http.ConnState` type and associated constants for details.
+	// [http.ConnState] type and associated constants for details.
 	ConnState func(net.Conn, http.ConnState)
 
 	// Context optionally defines the server's root context.
@@ -98,13 +98,13 @@ type Options struct {
 	//
 	// The `parent` parameter is the server's root context. See [Options.Context].
 	//
-	// The provided `net.Listener` is the specific Listener that's
+	// The provided [net.Listener] is the specific Listener that's
 	// about to start accepting requests.
 	//
 	// If not given, the default is the server's context.
 	//
 	// If the context is canceled, the server won't shut down automatically, you are
-	// responsible of calling `server.Stop()` if you want this to happen. Otherwise the
+	// responsible for calling [Server.Stop] if you want this to happen. Otherwise the
 	// server will continue serving requests, at the risk of generating "context canceled" errors.
 	//
 	// It is not recommended to return a context that is canceled when the server shutdown is requested
@@ -115,7 +115,7 @@ type Options struct {
 	// ConnContext optionally specifies a function that modifies
 	// the context used for a new connection `c`. The provided context
 	// is derived from the base context and has the server instance value, which can
-	// be retrieved using `goyave.ServerFromContext(ctx)`.
+	// be retrieved using [ServerFromContext].
 	ConnContext func(ctx context.Context, c net.Conn) context.Context
 
 	OpenTelemetry OpenTelemetryOptions
@@ -387,7 +387,7 @@ func (s *Server) ClearStartupHooks() {
 }
 
 // RegisterShutdownHook to execute some code after the server stopped.
-// Shutdown hooks are executed before `Start()` returns and are NOT executed
+// Shutdown hooks are executed before [Server.Start] returns and are NOT executed
 // in a goroutine, meaning that the shutdown process can be blocked by your
 // shutdown hooks. It is your responsibility to implement a timeout mechanism
 // inside your hook if necessary.
@@ -467,7 +467,7 @@ func (s *Server) Start() error {
 // Stop gracefully shuts down the server without interrupting any
 // active connections.
 //
-// `Stop()` does not attempt to close nor wait for hijacked
+// `Stop` does not attempt to close nor wait for hijacked
 // connections such as WebSockets. The caller of `Stop` should
 // separately notify such long-lived connections of shutdown and wait
 // for them to close, if desired. This can be done using shutdown hooks.
@@ -476,7 +476,7 @@ func (s *Server) Start() error {
 //
 // Make sure the program doesn't exit before `Stop()` returns.
 //
-// After being stopped, a `Server` is not meant to be re-used.
+// After being stopped, a [Server] is not meant to be re-used.
 //
 // This function can be called from any goroutine and is concurrently safe.
 // Calling this function several times is safe. Calls after the first one are no-op.
@@ -530,7 +530,7 @@ func (w errLogWriter) Write(p []byte) (n int, err error) {
 	return len(p), nil
 }
 
-// ServerFromContext returns the `*goyave.Server` stored in the given context or `nil`.
+// ServerFromContext returns the [*Server] stored in the given context or `nil`.
 // This is safe to call using any context retrieved from incoming HTTP requests as this value
 // is automatically injected when the server is created.
 func ServerFromContext(ctx context.Context) *Server {

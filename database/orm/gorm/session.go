@@ -84,7 +84,7 @@ func (s Session) Rollback() error {
 
 // Commit the changes in the transaction. This action is final.
 //
-// If the session is nested, calling Rollback() is a no-op.
+// If the session is nested, calling [Session.Commit] is a no-op.
 func (s Session) Commit() error {
 	if s.savepoint != "" {
 		return nil
@@ -92,9 +92,9 @@ func (s Session) Commit() error {
 	return errwrap.NewSkip(s.db.Commit().Error, 3)
 }
 
-// Context returns the session's context. If it's the root session, `context.Background()`
-// is returned. If it's a child session started with `Begin()`, then the context will contain
-// the associated GORM DB and can be used in combination with `session.DB()`.
+// Context returns the session's context. If it's the root session, [context.Background]
+// is returned. If it's a child session started with [session.Begin], then the context will contain
+// the associated GORM DB and can be used in combination with [DB].
 func (s Session) Context() context.Context {
 	return s.ctx
 }
@@ -103,9 +103,9 @@ func (s Session) Context() context.Context {
 type dbKey struct{}
 
 // Transaction executes a transaction. If the given function returns an error, the transaction
-// is rolled back. Otherwise it is automatically committed before `Transaction()` returns.
+// is rolled back. Otherwise it is automatically committed before [Session.Transaction] returns.
 //
-// The GORM DB associated with this session is injected into the context as a value so `session.DB()`
+// The GORM DB associated with this session is injected into the context as a value so [DB].
 // can be used to retrieve it.
 func (s Session) Transaction(ctx context.Context, f func(context.Context) error) error {
 	tx := DB(ctx, s.db).WithContext(ctx)
@@ -152,7 +152,7 @@ func (s Session) nestedTransaction(tx *gorm.DB, f func(context.Context) error) e
 }
 
 // DB returns the GORM instance stored in the given context.
-// If no GORM DB could be found in the context, calls `fallback.WithContext` and
+// If no GORM DB could be found in the context, calls fallback's [gorm.DB.WithContext] and
 // return the result.
 func DB(ctx context.Context, fallback *gorm.DB) *gorm.DB {
 	db := ctx.Value(dbKey{})

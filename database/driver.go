@@ -29,20 +29,20 @@ type Driver interface {
 }
 
 // RegisterDriver register a [Driver]. Panics if a driver with that name is already registered.
-func RegisterDriver(name string, dialect Driver) {
+func RegisterDriver(name string, driver Driver) {
 	driverMu.Lock()
 	defer driverMu.Unlock()
 	if _, ok := drivers[name]; ok {
 		panic(errwrap.Errorf("driver %q already exists", name))
 	}
-	drivers[name] = dialect
+	drivers[name] = driver
 }
 
 func getDriver(name string) (Driver, bool) {
 	driverMu.RLock()
 	defer driverMu.RUnlock()
-	dialect, exists := drivers[name]
-	return dialect, exists
+	driver, exists := drivers[name]
+	return driver, exists
 }
 
 type connector struct {

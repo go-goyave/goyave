@@ -153,7 +153,7 @@ func (p *TimeoutPlugin) timeoutBefore(db *gorm.DB, timeout time.Duration) {
 	})
 }
 
-func (p *TimeoutPlugin) timeoutAfter(db *gorm.DB) { // FIXME: if another plugin replace the context, this won't work and leak
+func (p *TimeoutPlugin) timeoutAfter(db *gorm.DB) {
 	timeoutCtx := db.Statement.Context.Value(timeoutCtxKey{})
 	ctx, ok := timeoutCtx.(*timeoutContext)
 	if !ok || ctx.cancel == nil || db.Statement != ctx.statement {

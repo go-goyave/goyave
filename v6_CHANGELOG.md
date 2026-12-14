@@ -15,6 +15,7 @@
     - section and field names are now in PascalCase
     - default values changed (host is now [::1])
     - database config is not included in the default config. If you use a database, you can add it with composing `database.Config` in your config struct. Use a `map[string]database.Config` if you need multiple connections.
+    - database config `GORM` entry renamed to `ORM` since the database package is now ORM-agnostic. The `database.Config` structure is generic: the `ORM` field depends on the ORM you are using and is provided by the ORM adapter package.
     - GOYAVE_ENV renamed to ENV. Only effective when using the default source.
 - slog:
   - package renamed to slogx to avoid package name collisions with std and dependency confusion (x for extension)
@@ -77,25 +78,31 @@
 - Improved documentation by using links
 - Database:
   - Paginator: fetch query isn't executed anymore if the count query returns 0.
-  - Factory Save now returns an error
   - Database timeout plugin now works on Scan too. It doesn't work on Row() and Rows().
   - Fixed a context leak in database timeout plugin if another plugin replaces the context. 
-  - Database New and NewFromDialector don't take a logger as parameter anymore. Logs are defined by config DatabaseConnection.Debug now.
-  - Database New takes variadic Option for OpenTelemetry configuration. This may be extended in the future. (Logic: settings that cannot be serialized use this pattern, the rest use the regular config system)
+  - Database `New` and `NewWithConn` (formerly `NewFromDialector`) don't take a logger as parameter anymore. Logs are defined by config `database.Config.Debug` now.
+  - Database `New` takes variadic Option for OpenTelemetry configuration. This may be extended in the future. (Logic: settings that cannot be serialized use this pattern, the rest use the regular config system)
   - Added helper Close to close the db used by a GORM instance.
   - Database logs now retrieve the slogger from the context.
   - Dialects have been renamed Drivers and are now structures implementing database.Driver. This allows the database package to open the connection itself for open telemetry driver wrapping. The DSN templating system is removed in favor of explicit DSN building. They are now registered with database.RegisterDriver instead of database.Register.
   - Gorm record not found error is now automatically joined with goyave.NotFoundError (client error).
   - Gorm decoupling. Other ORMs can be used as long as they implement a correct adapter for the Goyave features (timeout, unified logging, etc). Dialects are now associated with an ORM and detached from the driver.
+  - New takes an ORM adapter as first parameter and returns the ORM type thanks to generics.
   - The dialect config entry becomes "Driver" and only indicates the SQL driver, not the ORM dialect. The ORM dialect is configured with the new entry "Dialect" inside the corresponding ORM adapter config.
   - Session implementations are now located into their respective ORM package instead of inside the util/session package. `session.GORM` becomes `gorm.NewSession`. `session.DB` becomes `gorm.DB`. (package database/orm/gorm)
-  - database.NewFromDialector removed and replaced with database.NewWithConn. For use with gorm:
+  - `database.NewFromDialector` removed and replaced with database.NewWithConn. For use with postgres and gorm:
   ```go
+  import (
+    _ "goyave.dev/goyave/v6/database/driver/postgres"
+	  gormAdapter "goyave.dev/goyave/v6/database/orm/gorm"
+	  _ "goyave.dev/goyave/v6/database/orm/gorm/dialect/postgres"
+  )
+
   db, err := database.NewFromDialector(cfg, postgres.New(postgres.Config{Conn: conn}))
   // Becomes
   db, err := database.NewWithConn(conn, &gormAdapter.Adapter{}, cfg)
   ```
-  The dialect used now depends on the cfg.Dialect. Make sure it is blank_imported in your test file.
+  The dialect used now depends on the `cfg.ORM.Dialect`. Make sure it is blank-imported in your test file.
   - Factory.Save removed. Use Generate followed by a simple insert using the ORM of your choice. Factory.BatchSize also removed as now unused.
   - Exist/Unique added for GORM: helpers to avoid having to implement simple exist/unique queries (especially for checking slices)
   - `Paginator` moved to the GORM adapter package.
@@ -129,6 +136,6 @@
 
 TODO docs pass with links
 TODO cleanup resources directory
-TODO document how to use database.New with sqlmock (NewFromDialector)
+TODO document how to use database.New with sqlmock (NewWithConn)
 TODO deprecation notices for v5.
 TODO update copier lib

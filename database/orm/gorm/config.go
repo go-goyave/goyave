@@ -9,8 +9,10 @@ import (
 	v "goyave.dev/goyave/v6/validation"
 )
 
-// Config the settings for Config, matching `gorm.Config`.
-// Note that these settings can be manually modified from code after the connection is open.
+// Config the settings for GORM, matching [gorm.Config].
+//
+// Modifying these settings from code after the connection is open won't have any effect.
+// If you want to update them programmatically, update from the [*gorm.DB] directly.
 type Config struct {
 	// Dialect the name of the GORM dialect (e.g.: "postgres")
 	Dialect string

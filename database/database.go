@@ -43,7 +43,7 @@ func New[ORMType any, ORMCfg ORMConfig[ORMCfg]](adapter ORMAdapter[ORMType, ORMC
 		dsn:    driver.DSN(cfg.DSNConfig),
 	}
 
-	if o.otelTraceProvier != nil {
+	if o.otelTraceProvider != nil {
 		connector.driver = otelsql.WrapDriver(connector.driver, o.getOTelOptions(driver)...)
 	}
 
@@ -65,6 +65,9 @@ func New[ORMType any, ORMCfg ORMConfig[ORMCfg]](adapter ORMAdapter[ORMType, ORMC
 
 	db, err := adapter.Open(sqlDB, cfg, reg)
 	if err != nil {
+		if reg != nil {
+			_ = reg.Unregister()
+		}
 		_ = sqlDB.Close()
 		return zero, errwrap.New(err)
 	}

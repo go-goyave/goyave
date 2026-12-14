@@ -110,7 +110,7 @@ func (s Config[ORMCfg]) Default() Config[ORMCfg] {
 
 type options struct {
 	otelMeterProvider metric.MeterProvider
-	otelTraceProvier  trace.TracerProvider
+	otelTraceProvider trace.TracerProvider
 	otelOptions       []otelsql.Option
 }
 
@@ -121,7 +121,7 @@ func (o options) getOTelOptions(dialect Driver) []otelsql.Option {
 	return append([]otelsql.Option{
 		otelsql.WithAttributes(dialect.Attributes()...),
 		otelsql.WithMeterProvider(o.otelMeterProvider),
-		otelsql.WithTracerProvider(o.otelTraceProvier),
+		otelsql.WithTracerProvider(o.otelTraceProvider),
 	}, o.otelOptions...)
 }
 
@@ -139,7 +139,7 @@ func WithMeterProvider(p metric.MeterProvider) Option {
 // WithTraceProvider enables SQL tracing with OpenTelemetry.
 func WithTraceProvider(p trace.TracerProvider) Option {
 	return func(o *options) {
-		o.otelTraceProvier = p
+		o.otelTraceProvider = p
 	}
 }
 

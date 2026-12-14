@@ -12,8 +12,6 @@ func init() {
 	gormAdapter.RegisterDialect("bigquery", Open)
 }
 
-type Dialect struct{}
-
 func Open(conn gorm.ConnPool) gorm.Dialector {
 	return &bigquery.Dialector{
 		Config: &bigquery.Config{

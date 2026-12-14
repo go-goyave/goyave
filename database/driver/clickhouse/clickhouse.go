@@ -11,16 +11,16 @@ import (
 )
 
 func init() {
-	database.RegisterDriver("clickhouse", Dialect{})
+	database.RegisterDriver("clickhouse", Driver{})
 }
 
-type Dialect struct{}
+type Driver struct{}
 
-func (Dialect) Driver() driver.Driver {
+func (Driver) Driver() driver.Driver {
 	return clickhouse.Connector(nil).Driver()
 }
 
-func (Dialect) DSN(cfg database.DSNConfig) string {
+func (Driver) DSN(cfg database.DSNConfig) string {
 	return fmt.Sprintf(
 		"clickhouse://%s:%s@%s:%d/%s?%s",
 		cfg.Username,
@@ -32,7 +32,7 @@ func (Dialect) DSN(cfg database.DSNConfig) string {
 	)
 }
 
-func (Dialect) Attributes() []attribute.KeyValue {
+func (Driver) Attributes() []attribute.KeyValue {
 	return []attribute.KeyValue{
 		semconv.DBSystemNameClickHouse,
 	}

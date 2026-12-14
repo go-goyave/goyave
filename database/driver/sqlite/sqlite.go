@@ -11,16 +11,16 @@ import (
 )
 
 func init() {
-	database.RegisterDriver("sqlite3", Dialect{})
+	database.RegisterDriver("sqlite3", Driver{})
 }
 
-type Dialect struct{}
+type Driver struct{}
 
-func (Dialect) Driver() driver.Driver {
+func (Driver) Driver() driver.Driver {
 	return &sqlite3.SQLiteDriver{}
 }
 
-func (Dialect) DSN(cfg database.DSNConfig) string {
+func (Driver) DSN(cfg database.DSNConfig) string {
 	return fmt.Sprintf(
 		"file:%s?%s",
 		cfg.DatabaseName,
@@ -28,7 +28,7 @@ func (Dialect) DSN(cfg database.DSNConfig) string {
 	)
 }
 
-func (Dialect) Attributes() []attribute.KeyValue {
+func (Driver) Attributes() []attribute.KeyValue {
 	return []attribute.KeyValue{
 		semconv.DBSystemNameSQLite,
 	}

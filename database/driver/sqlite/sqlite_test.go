@@ -10,7 +10,7 @@ import (
 )
 
 func TestDriver(t *testing.T) {
-	dialect := &Dialect{}
+	dialect := &Driver{}
 
 	cfg := database.DSNConfig{
 		DatabaseName: "test_db",

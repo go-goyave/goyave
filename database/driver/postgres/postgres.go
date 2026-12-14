@@ -11,16 +11,16 @@ import (
 )
 
 func init() {
-	database.RegisterDriver("postgres", Dialect{})
+	database.RegisterDriver("postgres", Driver{})
 }
 
-type Dialect struct{}
+type Driver struct{}
 
-func (Dialect) Driver() driver.Driver {
+func (Driver) Driver() driver.Driver {
 	return stdlib.GetDefaultDriver()
 }
 
-func (Dialect) DSN(cfg database.DSNConfig) string {
+func (Driver) DSN(cfg database.DSNConfig) string {
 	return fmt.Sprintf(
 		"host=%s port=%d user=%s dbname=%s password=%s %s",
 		cfg.Host,
@@ -32,7 +32,7 @@ func (Dialect) DSN(cfg database.DSNConfig) string {
 	)
 }
 
-func (Dialect) Attributes() []attribute.KeyValue {
+func (Driver) Attributes() []attribute.KeyValue {
 	return []attribute.KeyValue{
 		semconv.DBSystemNamePostgreSQL,
 	}

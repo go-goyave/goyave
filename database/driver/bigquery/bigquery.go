@@ -14,12 +14,12 @@ import (
 var dbSystemNameBigquery = semconv.DBSystemNameKey.String("gcp.bigquery")
 
 func init() {
-	database.RegisterDriver("bigquery", Dialect{})
+	database.RegisterDriver("bigquery", Driver{})
 }
 
-type Dialect struct{}
+type Driver struct{}
 
-func (Dialect) Driver() driver.Driver {
+func (Driver) Driver() driver.Driver {
 	// Driver is not exported, we have no choice but to open
 	// an empty connection and retrieve the driver...
 	db, err := sql.Open("bigquery", "scanner")
@@ -36,7 +36,7 @@ func (Dialect) Driver() driver.Driver {
 	return driver
 }
 
-func (Dialect) DSN(cfg database.DSNConfig) string {
+func (Driver) DSN(cfg database.DSNConfig) string {
 	// location is optional for BigQuery
 	// possible name values = ["{projectID}/{location}/{dataSet}", "{projectID}/{dataSet}"]
 	return fmt.Sprintf(
@@ -46,7 +46,7 @@ func (Dialect) DSN(cfg database.DSNConfig) string {
 	)
 }
 
-func (Dialect) Attributes() []attribute.KeyValue {
+func (Driver) Attributes() []attribute.KeyValue {
 	return []attribute.KeyValue{
 		dbSystemNameBigquery,
 	}

@@ -118,11 +118,15 @@ func (o options) getOTelOptions(dialect Driver) []otelsql.Option {
 	if dialect == nil {
 		return []otelsql.Option{}
 	}
-	return append([]otelsql.Option{
-		otelsql.WithAttributes(dialect.Attributes()...),
-		otelsql.WithMeterProvider(o.otelMeterProvider),
-		otelsql.WithTracerProvider(o.otelTraceProvider),
-	}, o.otelOptions...)
+	opts := make([]otelsql.Option, 0, 3+len(o.otelOptions))
+	opts = append(opts, otelsql.WithAttributes(dialect.Attributes()...))
+	if o.otelMeterProvider != nil {
+		opts = append(opts, otelsql.WithMeterProvider(o.otelMeterProvider))
+	}
+	if o.otelTraceProvider != nil {
+		opts = append(opts, otelsql.WithTracerProvider(o.otelTraceProvider))
+	}
+	return append(opts, o.otelOptions...)
 }
 
 // Option defines a dynamic DB setting that cannot be set through

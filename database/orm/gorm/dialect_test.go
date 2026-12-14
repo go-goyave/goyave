@@ -9,15 +9,12 @@ import (
 	"gorm.io/gorm/utils/tests"
 )
 
-const (
-	testDialectName  = "postgres"
-	dummyDialectName = "dummy"
-)
+const testDialectName = "postgres"
 
 func registerTestDialect(t *testing.T) {
 	t.Helper()
 
-	if _, ok := dialects[testDialectName]; ok {
+	if _, ok := getDialect(testDialectName); ok {
 		return
 	}
 

@@ -19,7 +19,7 @@ import (
 // For complete ORM support, the ORM adapter package should also provide implementation of:
 //   - the [session.Session] interface
 //   - a paginator
-//   - an "exist" and "unique" database helpers for checking the existance of records, supporting single check and slice checks
+//   - an "exist" and "unique" database helpers for checking the existence of records, supporting single check and slice checks
 type ORMAdapter[T any, CfgType ORMConfig[CfgType]] interface {
 	// Open create a new pre-configured instance of the ORM.
 	Open(conn *sql.DB, cfg *Config[CfgType], reg metric.Registration) (T, error)

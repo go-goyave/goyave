@@ -14,8 +14,6 @@ const (
 )
 
 type timeoutContext struct {
-	context.Context
-
 	parentContext context.Context
 
 	// We store the pointer to the original statement
@@ -28,6 +26,8 @@ type timeoutContext struct {
 
 	cancel context.CancelFunc
 }
+
+type timeoutCtxKey struct{}
 
 // TimeoutPlugin GORM plugin adding a default timeout to SQL queries if none is applied
 // on the statement already. It works by replacing the statement's context with a child
@@ -131,31 +131,31 @@ func (p *TimeoutPlugin) timeoutBefore(db *gorm.DB, timeout time.Duration) {
 	if timeout <= 0 || db.Statement.Context == nil {
 		return
 	}
-	if tc, ok := db.Statement.Context.(*timeoutContext); ok { // FIXME: if another plugin replace the context, this won't work
+	timeoutCtx := db.Statement.Context.Value(timeoutCtxKey{})
+	if tc, ok := timeoutCtx.(*timeoutContext); ok {
 		// The statement is re-used, replace the context with a new one
 		ctx, cancel := context.WithTimeout(tc.parentContext, timeout)
-		db.Statement.Context = &timeoutContext{
-			Context:       ctx,
+		db.Statement.Context = context.WithValue(ctx, timeoutCtxKey{}, &timeoutContext{
 			parentContext: tc.parentContext,
 			statement:     db.Statement,
 			cancel:        cancel,
-		}
+		})
 		return
 	}
 	if _, hasDeadline := db.Statement.Context.Deadline(); hasDeadline {
 		return
 	}
 	ctx, cancel := context.WithTimeout(db.Statement.Context, timeout)
-	db.Statement.Context = &timeoutContext{
-		Context:       ctx,
+	db.Statement.Context = context.WithValue(ctx, timeoutCtxKey{}, &timeoutContext{
 		parentContext: db.Statement.Context,
 		statement:     db.Statement,
 		cancel:        cancel,
-	}
+	})
 }
 
 func (p *TimeoutPlugin) timeoutAfter(db *gorm.DB) { // FIXME: if another plugin replace the context, this won't work and leak
-	ctx, ok := db.Statement.Context.(*timeoutContext)
+	timeoutCtx := db.Statement.Context.Value(timeoutCtxKey{})
+	ctx, ok := timeoutCtx.(*timeoutContext)
 	if !ok || ctx.cancel == nil || db.Statement != ctx.statement {
 		return
 	}

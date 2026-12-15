@@ -132,9 +132,11 @@
   - NewRequest now sets the Request time to 0 instead of now.
   - New BodySize method to retrieve the request body size in bytes (lazily counted)
 - Added NoOpHandler
+- Added preload middleware
 
 TODO docs pass with links
 TODO cleanup resources directory
 TODO document how to use database.New with sqlmock (NewWithConn)
 TODO deprecation notices for v5.
 TODO update copier lib
+TODO preload docs page

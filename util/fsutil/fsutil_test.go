@@ -86,12 +86,6 @@ func toAbsolutePath(relativePath string) string {
 	return path.Dir(filename) + "/../../" + relativePath
 }
 
-func TestGetFileExtension(t *testing.T) {
-	assert.Equal(t, "png", GetFileExtension("test.png"))
-	assert.Equal(t, "gz", GetFileExtension("test.tar.gz"))
-	assert.Empty(t, GetFileExtension("test"))
-}
-
 func TestGetMIMEType(t *testing.T) {
 	cssPath := toAbsolutePath("util/fsutil/test.css")
 	err := os.WriteFile(cssPath, []byte("body{ margin:0; }"), 0644)

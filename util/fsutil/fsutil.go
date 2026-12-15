@@ -115,17 +115,6 @@ func AddExtensionType(ext, mimeType string) error {
 	return nil
 }
 
-// GetFileExtension returns the last part of a file name, without the leading dot.
-// If the file doesn't have an extension, returns an empty string.
-// For files with multiple extensions like `.tar.gz`, only `gz` is returned.
-func GetFileExtension(filename string) string {
-	index := strings.LastIndex(filename, ".")
-	if index == -1 {
-		return ""
-	}
-	return filename[index+1:]
-}
-
 // GetMIMEType get the mime type and size of the given file.
 // This function opens the file, stats it and calls `fsutil.DetectContentType`.
 // If the file is empty (size of 0), the content-type will be detected using `fsutil.DetectContentTypeByExtension`.

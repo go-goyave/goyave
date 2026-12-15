@@ -135,6 +135,7 @@
   - New BodySize method to retrieve the request body size in bytes (lazily counted)
 - Added NoOpHandler
 - Added preload middleware
+- `fsutil.GetFileExtension` removed. Use `strings.CutLast(filename, ".")` instead.
 
 TODO docs pass with links
 TODO cleanup resources directory

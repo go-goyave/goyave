@@ -38,7 +38,7 @@ type clientError struct {
 	code    int
 }
 
-func (e clientError) Error() string {
+func (e *clientError) Error() string {
 	message := e.message
 	if message == "" {
 		message = http.StatusText(e.Code())
@@ -46,18 +46,16 @@ func (e clientError) Error() string {
 	return fmt.Sprintf("client error %d: %s", e.Code(), message)
 }
 
-func (e clientError) Message() string {
+func (e *clientError) Message() string {
 	return e.message
 }
 
-func (e clientError) Code() int {
+func (e *clientError) Code() int {
 	return e.code
 }
 
-func (e clientError) Is(err error) bool {
+func (e *clientError) Is(err error) bool {
 	switch clientErr := err.(type) {
-	case clientError:
-		return clientErr.code == e.code
 	case *clientError:
 		return clientErr != nil && clientErr.code == e.code
 	case ClientError:
@@ -126,7 +124,7 @@ type ConflictError struct {
 	message string
 }
 
-func (e ConflictError) Error() string {
+func (e *ConflictError) Error() string {
 	message := e.message
 	if message == "" {
 		message = http.StatusText(e.Code())
@@ -134,17 +132,17 @@ func (e ConflictError) Error() string {
 	return fmt.Sprintf("client error %d: %s", e.Code(), message)
 }
 
-func (e ConflictError) Message() string {
+func (e *ConflictError) Message() string {
 	return e.message
 }
 
-func (ConflictError) Code() int {
+func (*ConflictError) Code() int {
 	return http.StatusConflict
 }
 
-func (e ConflictError) Is(err error) bool {
+func (e *ConflictError) Is(err error) bool {
 	switch clientErr := err.(type) {
-	case ConflictError, *ConflictError:
+	case *ConflictError:
 		return true
 	case ClientError:
 		return clientErr.Code() == e.Code()
@@ -162,7 +160,7 @@ type NotAcceptableError struct {
 	message string
 }
 
-func (e NotAcceptableError) Error() string {
+func (e *NotAcceptableError) Error() string {
 	message := e.message
 	if message == "" {
 		message = http.StatusText(e.Code())
@@ -170,17 +168,17 @@ func (e NotAcceptableError) Error() string {
 	return fmt.Sprintf("client error %d: %s", e.Code(), message)
 }
 
-func (e NotAcceptableError) Message() string {
+func (e *NotAcceptableError) Message() string {
 	return e.message
 }
 
-func (NotAcceptableError) Code() int {
+func (*NotAcceptableError) Code() int {
 	return http.StatusNotAcceptable
 }
 
-func (e NotAcceptableError) Is(err error) bool {
+func (e *NotAcceptableError) Is(err error) bool {
 	switch clientErr := err.(type) {
-	case NotAcceptableError, *NotAcceptableError:
+	case *NotAcceptableError:
 		return true
 	case ClientError:
 		return clientErr.Code() == e.Code()
@@ -198,7 +196,7 @@ type NotFoundError struct {
 	message string
 }
 
-func (e NotFoundError) Error() string {
+func (e *NotFoundError) Error() string {
 	message := e.message
 	if message == "" {
 		message = http.StatusText(e.Code())
@@ -206,17 +204,17 @@ func (e NotFoundError) Error() string {
 	return fmt.Sprintf("client error %d: %s", e.Code(), message)
 }
 
-func (e NotFoundError) Message() string {
+func (e *NotFoundError) Message() string {
 	return e.message
 }
 
-func (NotFoundError) Code() int {
+func (*NotFoundError) Code() int {
 	return http.StatusNotFound
 }
 
-func (e NotFoundError) Is(err error) bool {
+func (e *NotFoundError) Is(err error) bool {
 	switch clientErr := err.(type) {
-	case NotFoundError, *NotFoundError:
+	case *NotFoundError:
 		return true
 	case ClientError:
 		return clientErr.Code() == e.Code()
@@ -234,7 +232,7 @@ type UnprocessableEntityError struct {
 	message string
 }
 
-func (e UnprocessableEntityError) Error() string {
+func (e *UnprocessableEntityError) Error() string {
 	message := e.message
 	if message == "" {
 		message = http.StatusText(e.Code())
@@ -242,17 +240,17 @@ func (e UnprocessableEntityError) Error() string {
 	return fmt.Sprintf("client error %d: %s", e.Code(), message)
 }
 
-func (e UnprocessableEntityError) Message() string {
+func (e *UnprocessableEntityError) Message() string {
 	return e.message
 }
 
-func (UnprocessableEntityError) Code() int {
+func (*UnprocessableEntityError) Code() int {
 	return http.StatusUnprocessableEntity
 }
 
-func (e UnprocessableEntityError) Is(err error) bool {
+func (e *UnprocessableEntityError) Is(err error) bool {
 	switch clientErr := err.(type) {
-	case UnprocessableEntityError, *UnprocessableEntityError:
+	case *UnprocessableEntityError:
 		return true
 	case ClientError:
 		return clientErr.Code() == e.Code()
@@ -270,7 +268,7 @@ type LockedError struct {
 	message string
 }
 
-func (e LockedError) Error() string {
+func (e *LockedError) Error() string {
 	message := e.message
 	if message == "" {
 		message = http.StatusText(e.Code())
@@ -278,17 +276,17 @@ func (e LockedError) Error() string {
 	return fmt.Sprintf("client error %d: %s", e.Code(), message)
 }
 
-func (e LockedError) Message() string {
+func (e *LockedError) Message() string {
 	return e.message
 }
 
-func (LockedError) Code() int {
+func (*LockedError) Code() int {
 	return http.StatusLocked
 }
 
-func (e LockedError) Is(err error) bool {
+func (e *LockedError) Is(err error) bool {
 	switch clientErr := err.(type) {
-	case LockedError, *LockedError:
+	case *LockedError:
 		return true
 	case ClientError:
 		return clientErr.Code() == e.Code()
@@ -306,7 +304,7 @@ type ForbiddenError struct {
 	message string
 }
 
-func (e ForbiddenError) Error() string {
+func (e *ForbiddenError) Error() string {
 	message := e.message
 	if message == "" {
 		message = http.StatusText(e.Code())
@@ -314,17 +312,17 @@ func (e ForbiddenError) Error() string {
 	return fmt.Sprintf("client error %d: %s", e.Code(), message)
 }
 
-func (e ForbiddenError) Message() string {
+func (e *ForbiddenError) Message() string {
 	return e.message
 }
 
-func (ForbiddenError) Code() int {
+func (*ForbiddenError) Code() int {
 	return http.StatusForbidden
 }
 
-func (e ForbiddenError) Is(err error) bool {
+func (e *ForbiddenError) Is(err error) bool {
 	switch clientErr := err.(type) {
-	case ForbiddenError, *ForbiddenError:
+	case *ForbiddenError:
 		return true
 	case ClientError:
 		return clientErr.Code() == e.Code()
@@ -342,7 +340,7 @@ type UnauthorizedError struct {
 	message string
 }
 
-func (e UnauthorizedError) Error() string {
+func (e *UnauthorizedError) Error() string {
 	message := e.message
 	if message == "" {
 		message = http.StatusText(e.Code())
@@ -350,17 +348,17 @@ func (e UnauthorizedError) Error() string {
 	return fmt.Sprintf("client error %d: %s", e.Code(), message)
 }
 
-func (e UnauthorizedError) Message() string {
+func (e *UnauthorizedError) Message() string {
 	return e.message
 }
 
-func (UnauthorizedError) Code() int {
+func (*UnauthorizedError) Code() int {
 	return http.StatusUnauthorized
 }
 
-func (e UnauthorizedError) Is(err error) bool {
+func (e *UnauthorizedError) Is(err error) bool {
 	switch clientErr := err.(type) {
-	case UnauthorizedError, *UnauthorizedError:
+	case *UnauthorizedError:
 		return true
 	case ClientError:
 		return clientErr.Code() == e.Code()
@@ -378,7 +376,7 @@ type BadRequestError struct {
 	message string
 }
 
-func (e BadRequestError) Error() string {
+func (e *BadRequestError) Error() string {
 	message := e.message
 	if message == "" {
 		message = http.StatusText(e.Code())
@@ -386,17 +384,17 @@ func (e BadRequestError) Error() string {
 	return fmt.Sprintf("client error %d: %s", e.Code(), message)
 }
 
-func (e BadRequestError) Message() string {
+func (e *BadRequestError) Message() string {
 	return e.message
 }
 
-func (BadRequestError) Code() int {
+func (*BadRequestError) Code() int {
 	return http.StatusBadRequest
 }
 
-func (e BadRequestError) Is(err error) bool {
+func (e *BadRequestError) Is(err error) bool {
 	switch clientErr := err.(type) {
-	case BadRequestError, *BadRequestError:
+	case *BadRequestError:
 		return true
 	case ClientError:
 		return clientErr.Code() == e.Code()

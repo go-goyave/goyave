@@ -201,20 +201,10 @@ func TestClientError(t *testing.T) {
 			want        bool
 		}{
 			{
-				desc:        "same_ptr",
+				desc:        "same",
 				code:        http.StatusMethodNotAllowed,
 				message:     "custom message",
 				wantErrType: &clientError{code: http.StatusMethodNotAllowed},
-				asFn: func(err error) (ClientError, bool) {
-					return errors.AsType[*clientError](err)
-				},
-				want: true,
-			},
-			{
-				desc:        "same_no_ptr",
-				code:        http.StatusMethodNotAllowed,
-				message:     "custom message",
-				wantErrType: clientError{code: http.StatusMethodNotAllowed},
 				asFn: func(err error) (ClientError, bool) {
 					return errors.AsType[*clientError](err)
 				},

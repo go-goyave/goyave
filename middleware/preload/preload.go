@@ -12,12 +12,11 @@ import (
 // ExtraResource key for [goyave.Request.Extra] used for storing the resources preloaded with the [Middleware] middleware.
 type ExtraResource struct{}
 
-const (
-	// metaLoadFunction key for storing a [loadAnyFunction] as route/subrouter meta.
-	metaLoadFunction = "preload.load_function"
-	// metaRouteParam key for storing a [RouteParam] as route/subrouter meta.
-	metaRouteParam = "preload.route_param"
-)
+// metaLoadFunction key for storing a [loadAnyFunction] as route/subrouter meta.
+type metaLoadFunction struct{}
+
+// metaRouteParam key for storing a [RouteParam] as route/subrouter meta.
+type metaRouteParam struct{}
 
 var errNoParam = errors.New("route param not found")
 
@@ -101,7 +100,7 @@ func StringID(name string) *RouteParam[string] {
 
 // MetaHolder abstraction for [goyave.Route] or [goyave.Router].
 type MetaHolder[T MetaHolder[T]] interface {
-	SetMeta(key string, value any) T
+	SetMeta(key any, value any) T
 }
 
 // Resource applies meta on the given route or subrouter.
@@ -110,8 +109,8 @@ type MetaHolder[T MetaHolder[T]] interface {
 //
 // This doesn't apply the [Middleware] to the route.
 func Resource[T, K any, R MetaHolder[R]](route MetaHolder[R], routeParam *RouteParam[K], fn LoadFunction[T, K]) {
-	route.SetMeta(metaRouteParam, routeParam)
-	route.SetMeta(metaLoadFunction, loadAny(fn))
+	route.SetMeta(metaRouteParam{}, routeParam)
+	route.SetMeta(metaLoadFunction{}, loadAny(fn))
 }
 
 // Middleware preloads the requested resource and stores it
@@ -177,7 +176,7 @@ func (p *Middleware) Handle(next goyave.Handler) goyave.Handler {
 }
 
 func (p *Middleware) getLoadFunction(route *goyave.Route) loadAnyFunction {
-	raw, ok := route.LookupMeta(metaLoadFunction)
+	raw, ok := route.LookupMeta(metaLoadFunction{})
 	if !ok {
 		return nil
 	}
@@ -190,7 +189,7 @@ func (p *Middleware) getLoadFunction(route *goyave.Route) loadAnyFunction {
 }
 
 func (p *Middleware) getRouteParam(route *goyave.Route) routeParam {
-	raw, ok := route.LookupMeta(metaRouteParam)
+	raw, ok := route.LookupMeta(metaRouteParam{})
 	if !ok {
 		return nil
 	}

@@ -55,17 +55,20 @@ func TestRoute(t *testing.T) {
 	})
 
 	t.Run("Meta", func(t *testing.T) {
-		router := prepareRouteTest()
-		router.Meta["parent-meta"] = "parent-value"
-		route := &Route{parent: router, Meta: make(map[string]any)}
-		route.SetMeta("meta-key", "meta-value")
-		assert.Equal(t, map[string]any{"meta-key": "meta-value"}, route.Meta)
+		type metaKey struct{}
+		type parentMetaKey struct{}
 
-		val, ok := route.LookupMeta("meta-key")
+		router := prepareRouteTest()
+		router.Meta[parentMetaKey{}] = "parent-value"
+		route := &Route{parent: router, Meta: make(map[any]any)}
+		route.SetMeta(metaKey{}, "meta-value")
+		assert.Equal(t, map[any]any{metaKey{}: "meta-value"}, route.Meta)
+
+		val, ok := route.LookupMeta(metaKey{})
 		assert.Equal(t, "meta-value", val)
 		assert.True(t, ok)
 
-		val, ok = route.LookupMeta("parent-meta")
+		val, ok = route.LookupMeta(parentMetaKey{})
 		assert.Equal(t, "parent-value", val)
 		assert.True(t, ok)
 
@@ -73,7 +76,7 @@ func TestRoute(t *testing.T) {
 		assert.Nil(t, val)
 		assert.False(t, ok)
 
-		route.RemoveMeta("meta-key")
+		route.RemoveMeta(metaKey{})
 		assert.Empty(t, route.Meta)
 
 		// Shouldn't panic if there is no meta (usually the case in special
@@ -133,14 +136,14 @@ func TestRoute(t *testing.T) {
 		route := &Route{
 			parent:     router,
 			methods:    []string{http.MethodGet},
-			Meta:       make(map[string]any),
+			Meta:       make(map[any]any),
 			middleware: []Middleware{},
 		}
 
 		opts := cors.Default()
 		route.CORS(opts)
 
-		assert.Equal(t, opts, route.Meta[MetaCORS])
+		assert.Equal(t, opts, route.Meta[MetaCORS{}])
 		middleware := findMiddleware[*corsMiddleware](router.globalMiddleware.middleware)
 		if !assert.NotNil(t, middleware) {
 			return
@@ -149,8 +152,8 @@ func TestRoute(t *testing.T) {
 
 		// Disable
 		route.CORS(nil)
-		assert.Nil(t, route.Meta[MetaCORS])
-		assert.Contains(t, route.Meta, MetaCORS)
+		assert.Nil(t, route.Meta[MetaCORS{}])
+		assert.Contains(t, route.Meta, MetaCORS{})
 		assert.Equal(t, []string{http.MethodGet}, route.methods)
 
 		t.Run("don't_add_middleware_if_parent_has_it_already", func(t *testing.T) {
@@ -159,7 +162,7 @@ func TestRoute(t *testing.T) {
 			route := &Route{
 				parent:     router,
 				methods:    []string{http.MethodGet},
-				Meta:       make(map[string]any),
+				Meta:       make(map[any]any),
 				middleware: []Middleware{},
 			}
 			route.CORS(opts)

@@ -111,7 +111,7 @@ func TestRouteParam(t *testing.T) {
 
 func TestRouteMeta(t *testing.T) {
 	t.Run("Route", func(t *testing.T) {
-		route := &goyave.Route{Meta: map[string]any{}}
+		route := &goyave.Route{Meta: map[any]any{}}
 		param := IntID("id")
 		fn := func(_ context.Context, id int64) (*mockDTO, error) {
 			return &mockDTO{
@@ -121,8 +121,8 @@ func TestRouteMeta(t *testing.T) {
 		}
 		Resource(route, param, fn)
 
-		assert.Equal(t, param, route.Meta[metaRouteParam])
-		anyFn, ok := route.Meta[metaLoadFunction].(loadAnyFunction)
+		assert.Equal(t, param, route.Meta[metaRouteParam{}])
+		anyFn, ok := route.Meta[metaLoadFunction{}].(loadAnyFunction)
 		require.True(t, ok)
 		resource, err := anyFn(t.Context(), int64(123))
 		require.NoError(t, err)
@@ -131,7 +131,7 @@ func TestRouteMeta(t *testing.T) {
 	})
 
 	t.Run("Router", func(t *testing.T) {
-		router := &goyave.Router{Meta: map[string]any{}}
+		router := &goyave.Router{Meta: map[any]any{}}
 		param := IntID("id")
 		fn := func(_ context.Context, id int64) (*mockDTO, error) {
 			return &mockDTO{
@@ -141,8 +141,8 @@ func TestRouteMeta(t *testing.T) {
 		}
 		Resource(router, param, fn)
 
-		assert.Equal(t, param, router.Meta[metaRouteParam])
-		anyFn, ok := router.Meta[metaLoadFunction].(loadAnyFunction)
+		assert.Equal(t, param, router.Meta[metaRouteParam{}])
+		anyFn, ok := router.Meta[metaLoadFunction{}].(loadAnyFunction)
 		require.True(t, ok)
 		resource, err := anyFn(t.Context(), int64(123))
 		require.NoError(t, err)

@@ -638,8 +638,8 @@ func TestCORSMiddleware(t *testing.T) {
 
 			request := c.req()
 			request.Route = &Route{
-				Meta: map[string]any{
-					MetaCORS: c.options(),
+				Meta: map[any]any{
+					MetaCORS{}: c.options(),
 				},
 			}
 			recorder := httptest.NewRecorder()

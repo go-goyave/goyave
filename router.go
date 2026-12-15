@@ -18,10 +18,7 @@ import (
 	"goyave.dev/goyave/v6/util/errwrap"
 )
 
-// Common route meta keys.
-const (
-	MetaCORS = "goyave.cors"
-)
+type MetaCORS struct{}
 
 // Special route names.
 const (
@@ -86,7 +83,7 @@ type Router struct {
 	statusHandlers map[int]StatusHandler
 	namedRoutes    map[string]*Route
 	regexCache     map[string]*regexp.Regexp
-	Meta           map[string]any
+	Meta           map[any]any
 
 	parameterizable
 	middlewareHolder
@@ -122,7 +119,7 @@ func NewRouter(server *Server) *Router {
 			middleware: make([]Middleware, 0, 2),
 		},
 		regexCache: make(map[string]*regexp.Regexp, 5),
-		Meta:       make(map[string]any),
+		Meta:       make(map[any]any),
 	}
 	router.StatusHandler(&PanicStatusHandler{}, http.StatusInternalServerError)
 	for i := http.StatusBadRequest; i <= http.StatusTeapot; i++ {
@@ -178,17 +175,18 @@ func (r *Router) GetRoute(name string) *Route {
 }
 
 // SetMeta attach a value to this router identified by the given key.
+// It is recommended to use a named empty structure as a key.
 //
 // This value is inherited by all subrouters and routes, unless they override
 // it at their level.
-func (r *Router) SetMeta(key string, value any) *Router {
+func (r *Router) SetMeta(key any, value any) *Router {
 	r.Meta[key] = value
 	return r
 }
 
 // RemoveMeta detach the meta value identified by the given key from this router.
 // This doesn't remove meta using the same key from the parent routers.
-func (r *Router) RemoveMeta(key string) *Router {
+func (r *Router) RemoveMeta(key any) *Router {
 	delete(r.Meta, key)
 	return r
 }
@@ -198,7 +196,7 @@ func (r *Router) RemoveMeta(key string) *Router {
 //
 // Returns the value and `true` if found in the current router or one of the
 // parent routers, `nil` and `false` otherwise.
-func (r *Router) LookupMeta(key string) (any, bool) {
+func (r *Router) LookupMeta(key any) (any, bool) {
 	val, ok := r.Meta[key]
 	if ok {
 		return val, ok
@@ -235,7 +233,7 @@ func (r *Router) Middleware(middleware ...Middleware) *Router {
 // CORS can be re-enabled for subrouters and routes on a case-by-case basis
 // using non-nil options.
 func (r *Router) CORS(options *cors.Options) *Router {
-	r.Meta[MetaCORS] = options
+	r.Meta[MetaCORS{}] = options
 	if options == nil {
 		return r
 	}
@@ -429,7 +427,7 @@ func (r *Router) Subrouter(prefix string) *Router {
 		parent:           r,
 		prefix:           prefix,
 		statusHandlers:   maps.Clone(r.statusHandlers),
-		Meta:             make(map[string]any),
+		Meta:             make(map[any]any),
 		namedRoutes:      r.namedRoutes,
 		routes:           make([]*Route, 0, 5), // Typical CRUD has 5 routes
 		middleware:       nil,
@@ -511,7 +509,7 @@ func (r *Router) Static(fs fs.StatFS, uri string, download bool) *Route {
 func (r *Router) registerRoute(methods []string, uri string, handler Handler) *Route {
 	methodsSlice := slices.Clone(methods)
 
-	corsOptions, hasCORSOptions := r.LookupMeta(MetaCORS)
+	corsOptions, hasCORSOptions := r.LookupMeta(MetaCORS{})
 	if hasCORSOptions && corsOptions != (*cors.Options)(nil) && !lo.Contains(methodsSlice, http.MethodOptions) {
 		methodsSlice = append(methodsSlice, http.MethodOptions)
 	}
@@ -530,7 +528,7 @@ func (r *Router) registerRoute(methods []string, uri string, handler Handler) *R
 		methods: methodsSlice,
 		parent:  r,
 		handler: handler,
-		Meta:    make(map[string]any),
+		Meta:    make(map[any]any),
 	}
 	route.compileParameters(route.uri, true, r.regexCache)
 	r.routes = append(r.routes, route)

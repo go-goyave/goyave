@@ -195,7 +195,7 @@ type corsMiddleware struct{}
 
 func (m *corsMiddleware) Handle(next Handler) Handler {
 	return func(response *Response, request *Request) {
-		o, ok := request.Route.LookupMeta(MetaCORS)
+		o, ok := request.Route.LookupMeta(MetaCORS{})
 		if !ok || o == nil || o == (*cors.Options)(nil) {
 			next(response, request)
 			return

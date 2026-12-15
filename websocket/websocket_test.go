@@ -353,11 +353,12 @@ func TestUpgradeError(t *testing.T) {
 }
 
 func TestRegistrer(t *testing.T) {
+	type metaKey struct{}
 	opts, cfg := prepareTestConfig()
 	server := testutil.NewTestServer(t, opts)
 	upgrader := New(&testControllerRegistrer{
 		registerRoute: func(router *goyave.Router, handler goyave.Handler) {
-			router.Get("", handler).SetMeta("key", "value").Name("websocket")
+			router.Get("", handler).SetMeta(metaKey{}, "value").Name("websocket")
 		},
 	}, cfg)
 	router := server.Router()
@@ -368,7 +369,7 @@ func TestRegistrer(t *testing.T) {
 		return
 	}
 
-	assert.Equal(t, "value", route.Meta["key"])
+	assert.Equal(t, "value", route.Meta[metaKey{}])
 }
 
 func TestConnCloseHandshakeTimeout(t *testing.T) {

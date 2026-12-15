@@ -123,17 +123,20 @@ func TestRouter(t *testing.T) {
 	})
 
 	t.Run("Meta", func(t *testing.T) {
-		router := prepareRouterTest()
-		router.Meta["parent-meta"] = "parent-value"
-		subrouter := router.Subrouter("/subrouter")
-		subrouter.SetMeta("meta-key", "meta-value")
-		assert.Equal(t, map[string]any{"meta-key": "meta-value"}, subrouter.Meta)
+		type metaKey struct{}
+		type parentMetaKey struct{}
 
-		val, ok := subrouter.LookupMeta("meta-key")
+		router := prepareRouterTest()
+		router.Meta[parentMetaKey{}] = "parent-value"
+		subrouter := router.Subrouter("/subrouter")
+		subrouter.SetMeta(metaKey{}, "meta-value")
+		assert.Equal(t, map[any]any{metaKey{}: "meta-value"}, subrouter.Meta)
+
+		val, ok := subrouter.LookupMeta(metaKey{})
 		assert.Equal(t, "meta-value", val)
 		assert.True(t, ok)
 
-		val, ok = subrouter.LookupMeta("parent-meta")
+		val, ok = subrouter.LookupMeta(parentMetaKey{})
 		assert.Equal(t, "parent-value", val)
 		assert.True(t, ok)
 
@@ -141,11 +144,11 @@ func TestRouter(t *testing.T) {
 		assert.Nil(t, val)
 		assert.False(t, ok)
 
-		subrouter.RemoveMeta("meta-key")
+		subrouter.RemoveMeta(metaKey{})
 		assert.Empty(t, subrouter.Meta)
 
-		subrouter.SetMeta("parent-meta", "override")
-		val, ok = subrouter.LookupMeta("parent-meta")
+		subrouter.SetMeta(parentMetaKey{}, "override")
+		val, ok = subrouter.LookupMeta(parentMetaKey{})
 		assert.Equal(t, "override", val)
 		assert.True(t, ok)
 	})
@@ -168,7 +171,7 @@ func TestRouter(t *testing.T) {
 
 		router.CORS(opts)
 
-		assert.Equal(t, opts, router.Meta[MetaCORS])
+		assert.Equal(t, opts, router.Meta[MetaCORS{}])
 		assert.True(t, hasMiddleware[*corsMiddleware](router.globalMiddleware.middleware))
 
 		// OPTIONS method is added to routes if the router has CORS
@@ -187,8 +190,8 @@ func TestRouter(t *testing.T) {
 
 		// Disable
 		router.CORS(nil)
-		assert.Contains(t, router.Meta, MetaCORS)
-		assert.Nil(t, router.Meta[MetaCORS])
+		assert.Contains(t, router.Meta, MetaCORS{})
+		assert.Nil(t, router.Meta[MetaCORS{}])
 		route = router.Get("/route-2", func(_ *Response, _ *Request) {})
 		assert.Equal(t, []string{http.MethodGet, http.MethodHead}, route.methods)
 	})

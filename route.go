@@ -21,7 +21,7 @@ type Route struct {
 	uri     string
 	methods []string
 	parent  *Router
-	Meta    map[string]any
+	Meta    map[any]any
 	handler Handler
 	middlewareHolder
 	parameterizable
@@ -43,7 +43,7 @@ func newRoute(handler Handler, name string) *Route {
 	return &Route{
 		name:       name,
 		handler:    handler,
-		Meta:       make(map[string]any),
+		Meta:       make(map[any]any),
 		middleware: nil,
 	}
 }
@@ -97,16 +97,17 @@ func (r *Route) Name(name string) *Route {
 }
 
 // SetMeta attach a value to this route identified by the given key.
+// It is recommended to use a named empty structure as a key.
 //
 // This value can override a value inherited by the parent routers for this route only.
-func (r *Route) SetMeta(key string, value any) *Route {
+func (r *Route) SetMeta(key any, value any) *Route {
 	r.Meta[key] = value
 	return r
 }
 
 // RemoveMeta detach the meta value identified by the given key from this route.
 // This doesn't remove meta using the same key from the parent routers.
-func (r *Route) RemoveMeta(key string) *Route {
+func (r *Route) RemoveMeta(key any) *Route {
 	delete(r.Meta, key)
 	return r
 }
@@ -116,7 +117,7 @@ func (r *Route) RemoveMeta(key string) *Route {
 //
 // Returns the value and `true` if found in the current route or one of the
 // parent routers, `nil` and `false` otherwise.
-func (r *Route) LookupMeta(key string) (any, bool) {
+func (r *Route) LookupMeta(key any) (any, bool) {
 	val, ok := r.Meta[key]
 	if ok {
 		return val, ok
@@ -158,13 +159,13 @@ func (r *Route) ValidateQuery(validationRules RuleSetFunc) *Route {
 func (r *Route) CORS(options *cors.Options) *Route {
 	i := lo.IndexOf(r.methods, http.MethodOptions)
 	if options == nil {
-		r.Meta[MetaCORS] = nil
+		r.Meta[MetaCORS{}] = nil
 		if len(r.methods) > 1 && i != -1 {
 			r.methods = append(r.methods[:i], r.methods[i+1:]...)
 		}
 		return r
 	}
-	r.Meta[MetaCORS] = options
+	r.Meta[MetaCORS{}] = options
 	if !hasMiddleware[*corsMiddleware](r.parent.globalMiddleware.middleware) {
 		r.parent.GlobalMiddleware(&corsMiddleware{})
 	}

@@ -74,7 +74,7 @@ func TestAuthenticator(t *testing.T) {
 
 		request := server.NewTestRequest(http.MethodGet, "/protected", nil)
 		request.Request().SetBasicAuth(user.Email, "secret")
-		request.Route = &goyave.Route{Meta: map[string]any{MetaAuth: true}}
+		request.Route = &goyave.Route{Meta: map[any]any{MetaAuth{}: true}}
 		resp := server.TestMiddleware(authenticator, request, func(response *goyave.Response, request *goyave.Request) {
 			assert.Equal(t, user.ID, request.User.(*TestUser).ID)
 			assert.Equal(t, user.Name, request.User.(*TestUser).Name)
@@ -88,7 +88,7 @@ func TestAuthenticator(t *testing.T) {
 
 		request = server.NewTestRequest(http.MethodGet, "/protected", nil)
 		request.Request().SetBasicAuth(user.Email, "incorrect password")
-		request.Route = &goyave.Route{Meta: map[string]any{MetaAuth: true}}
+		request.Route = &goyave.Route{Meta: map[any]any{MetaAuth{}: true}}
 		resp = server.TestMiddleware(authenticator, request, func(response *goyave.Response, _ *goyave.Request) {
 			response.Status(http.StatusOK)
 		})
@@ -108,7 +108,7 @@ func TestAuthenticator(t *testing.T) {
 
 		request := server.NewTestRequest(http.MethodGet, "/protected", nil)
 		request.Request().SetBasicAuth(user.Email, "secret")
-		request.Route = &goyave.Route{Meta: map[string]any{MetaAuth: false}}
+		request.Route = &goyave.Route{Meta: map[any]any{MetaAuth{}: false}}
 		resp := server.TestMiddleware(authenticator, request, func(response *goyave.Response, request *goyave.Request) {
 			assert.Nil(t, request.User)
 			assert.Nil(t, UserFromContext[*TestUser](request.Context()))
@@ -118,7 +118,7 @@ func TestAuthenticator(t *testing.T) {
 		assert.NoError(t, resp.Body.Close())
 		assert.Empty(t, resp.Header.Get("WWW-Authenticate"))
 
-		request.Route = &goyave.Route{Meta: map[string]any{}}
+		request.Route = &goyave.Route{Meta: map[any]any{}}
 		resp = server.TestMiddleware(authenticator, request, func(response *goyave.Response, request *goyave.Request) {
 			assert.Nil(t, request.User)
 			response.Status(http.StatusOK)
@@ -136,7 +136,7 @@ func TestAuthenticator(t *testing.T) {
 
 		request := server.NewTestRequest(http.MethodGet, "/protected", nil)
 		request.Request().SetBasicAuth(user.Email, "incorrect password")
-		request.Route = &goyave.Route{Meta: map[string]any{MetaAuth: true}}
+		request.Route = &goyave.Route{Meta: map[any]any{MetaAuth{}: true}}
 		resp := server.TestMiddleware(authenticator, request, func(response *goyave.Response, _ *goyave.Request) {
 			response.Status(http.StatusOK)
 		})
@@ -156,7 +156,7 @@ func TestAuthenticator(t *testing.T) {
 
 		request := server.NewTestRequest(http.MethodGet, "/protected", nil)
 		request.Request().SetBasicAuth(user.Email, "incorrect password")
-		request.Route = &goyave.Route{Meta: map[string]any{MetaAuth: true}}
+		request.Route = &goyave.Route{Meta: map[any]any{MetaAuth{}: true}}
 		resp := server.TestMiddleware(authenticator, request, func(response *goyave.Response, _ *goyave.Request) {
 			response.Status(http.StatusOK)
 		})
@@ -176,7 +176,7 @@ func TestAuthenticator(t *testing.T) {
 
 		request := server.NewTestRequest(http.MethodGet, "/protected", nil)
 		request.Request().SetBasicAuth(user.Email, "incorrect password")
-		request.Route = &goyave.Route{Meta: map[string]any{MetaAuth: true}}
+		request.Route = &goyave.Route{Meta: map[any]any{MetaAuth{}: true}}
 		resp := server.TestMiddleware(authenticator, request, func(response *goyave.Response, _ *goyave.Request) {
 			response.Status(http.StatusOK)
 		})

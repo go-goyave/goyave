@@ -12,7 +12,7 @@ import (
 
 // MetaAuth the authentication middleware will only authenticate the user
 // if this meta is present in the matched route or any of its parent and is equal to `true`.
-const MetaAuth = "goyave.require-auth"
+type MetaAuth struct{}
 
 const defaultRealm = "Authorization required"
 
@@ -60,10 +60,10 @@ type Unauthorizer interface {
 	OnUnauthorized(response *goyave.Response, request *goyave.Request, err goyave.ClientError)
 }
 
-// Handler a middleware that automatically sets the request's `User` if the
+// Handler a middleware that automatically sets the [goyave.Request.User] if the
 // authenticator succeeds.
 //
-// Supports the `auth.Unauthorizer` interface.
+// Supports the [Unauthorizer] interface.
 //
 // The T parameter represents the user DTO and should not be a pointer.
 type Handler[T any] struct {
@@ -76,7 +76,7 @@ type Handler[T any] struct {
 	Realm string
 }
 
-// Handle on success, set the request's `User` to the user returned by the authenticator
+// Handle on success, set the [goyave.Request.User] to the user returned by the authenticator
 // and inject it in the request's [context.Context]. The user can be retrieved from the
 // context using [UserFromContext].
 //
@@ -86,11 +86,11 @@ type Handler[T any] struct {
 // If the authenticator implements [Unauthorizer], [Unauthorizer.OnUnauthorized] is called,
 // otherwise the error is returned with [goyave.Response.Error].
 //
-// If the matched route doesn't contain the `MetaAuth` or if it's not equal to `true`,
+// If the matched route doesn't contain the [MetaAuth] or if it's not equal to `true`,
 // the middleware is skipped.
 func (m *Handler[T]) Handle(next goyave.Handler) goyave.Handler {
 	return func(response *goyave.Response, request *goyave.Request) {
-		if requireAuth, ok := request.Route.LookupMeta(MetaAuth); !ok || requireAuth != true {
+		if requireAuth, ok := request.Route.LookupMeta(MetaAuth{}); !ok || requireAuth != true {
 			next(response, request)
 			return
 		}
@@ -128,7 +128,7 @@ func (m *Handler[T]) getAuthenticateHeader() string {
 }
 
 // Middleware returns an authentication middleware which will use the given
-// authenticator and set the request's `User` according to the generic type `T`, which
+// authenticator and set the [goyave.Request.User] according to the generic type `T`, which
 // should be a DTO.
 //
 // This middleware should be used as a global middleware, and all routes (ou routers)
@@ -143,7 +143,7 @@ func Middleware[T any](authenticator Authenticator[T]) *Handler[T] {
 // The realm describes the protected area and is returned in the `WWW-Authenticate` header
 // when the authentication fails.
 // Note that the `WWW-Authenticate` header is NOT added to the response if the authenticator
-// doesn't implement `SchemeAuthenticator`.
+// doesn't implement [SchemeAuthenticator].
 func MiddlewareWithRealm[T any](authenticator Authenticator[T], realm string) *Handler[T] {
 	return &Handler[T]{
 		Authenticator: authenticator,

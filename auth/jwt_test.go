@@ -184,7 +184,7 @@ func TestJWTAuthenticator(t *testing.T) {
 
 		request := server.NewTestRequest(http.MethodGet, "/protected", nil)
 		request.Request().Header.Set("Authorization", "Bearer "+token)
-		request.Route = &goyave.Route{Meta: map[string]any{MetaAuth: true}}
+		request.Route = &goyave.Route{Meta: map[any]any{MetaAuth{}: true}}
 		resp := server.TestMiddleware(authenticator, request, func(response *goyave.Response, request *goyave.Request) {
 			assert.Equal(t, user.ID, request.User.(*TestUser).ID)
 			assert.Equal(t, user.Name, request.User.(*TestUser).Name)
@@ -217,7 +217,7 @@ func TestJWTAuthenticator(t *testing.T) {
 
 		request := server.NewTestRequest(http.MethodGet, "/protected", nil)
 		request.Request().Header.Set("Authorization", "Bearer "+token)
-		request.Route = &goyave.Route{Meta: map[string]any{MetaAuth: true}}
+		request.Route = &goyave.Route{Meta: map[any]any{MetaAuth{}: true}}
 		resp := server.TestMiddleware(authenticator, request, func(response *goyave.Response, request *goyave.Request) {
 			assert.Equal(t, user.ID, request.User.(*TestUser).ID)
 			assert.Equal(t, user.Name, request.User.(*TestUser).Name)
@@ -251,7 +251,7 @@ func TestJWTAuthenticator(t *testing.T) {
 
 		request := server.NewTestRequest(http.MethodGet, "/protected", nil)
 		request.Request().Header.Set("Authorization", "Bearer "+token)
-		request.Route = &goyave.Route{Meta: map[string]any{MetaAuth: true}}
+		request.Route = &goyave.Route{Meta: map[any]any{MetaAuth{}: true}}
 		resp := server.TestMiddleware(authenticator, request, func(response *goyave.Response, request *goyave.Request) {
 			assert.Equal(t, user.ID, request.User.(*TestUser).ID)
 			assert.Equal(t, user.Name, request.User.(*TestUser).Name)
@@ -276,7 +276,7 @@ func TestJWTAuthenticator(t *testing.T) {
 
 		request := server.NewTestRequest(http.MethodGet, "/protected", nil)
 		request.Request().Header.Set("Authorization", "Bearer invalidtoken")
-		request.Route = &goyave.Route{Meta: map[string]any{MetaAuth: true}}
+		request.Route = &goyave.Route{Meta: map[any]any{MetaAuth{}: true}}
 		resp := server.TestMiddleware(authenticator, request, func(response *goyave.Response, request *goyave.Request) {
 			assert.Nil(t, request.User)
 			assert.Fail(t, "middleware passed despite failed authentication")
@@ -308,7 +308,7 @@ func TestJWTAuthenticator(t *testing.T) {
 
 		request := server.NewTestRequest(http.MethodGet, "/protected", nil)
 		request.Request().Header.Set("Authorization", "Bearer "+token)
-		request.Route = &goyave.Route{Meta: map[string]any{MetaAuth: true}}
+		request.Route = &goyave.Route{Meta: map[any]any{MetaAuth{}: true}}
 		resp := server.TestMiddleware(authenticator, request, func(response *goyave.Response, request *goyave.Request) {
 			assert.Nil(t, request.User)
 			assert.Fail(t, "middleware passed despite failed authentication")
@@ -340,7 +340,7 @@ func TestJWTAuthenticator(t *testing.T) {
 
 		request := server.NewTestRequest(http.MethodGet, "/protected", nil)
 		request.Request().Header.Set("Authorization", "Bearer "+token)
-		request.Route = &goyave.Route{Meta: map[string]any{MetaAuth: true}}
+		request.Route = &goyave.Route{Meta: map[any]any{MetaAuth{}: true}}
 		resp := server.TestMiddleware(authenticator, request, func(response *goyave.Response, request *goyave.Request) {
 			assert.Nil(t, request.User)
 			assert.Fail(t, "middleware passed despite failed authentication")
@@ -371,7 +371,7 @@ func TestJWTAuthenticator(t *testing.T) {
 
 		request := server.NewTestRequest(http.MethodGet, "/protected", nil)
 		request.Request().Header.Set("Authorization", "Bearer "+token)
-		request.Route = &goyave.Route{Meta: map[string]any{MetaAuth: true}}
+		request.Route = &goyave.Route{Meta: map[any]any{MetaAuth{}: true}}
 		resp := server.TestMiddleware(authenticator, request, func(response *goyave.Response, request *goyave.Request) {
 			assert.Nil(t, request.User)
 			assert.Fail(t, "middleware passed despite failed authentication")
@@ -400,7 +400,7 @@ func TestJWTAuthenticator(t *testing.T) {
 
 		request := server.NewTestRequest(http.MethodGet, "/protected", nil)
 		request.Request().Header.Set("Authorization", "Bearer "+token)
-		request.Route = &goyave.Route{Meta: map[string]any{MetaAuth: true}}
+		request.Route = &goyave.Route{Meta: map[any]any{MetaAuth{}: true}}
 		resp := server.TestMiddleware(authenticator, request, func(response *goyave.Response, _ *goyave.Request) {
 			assert.Fail(t, "middleware passed despite failed authentication")
 			response.Status(http.StatusOK)
@@ -430,7 +430,7 @@ func TestJWTAuthenticator(t *testing.T) {
 
 		request := server.NewTestRequest(http.MethodGet, "/protected", nil)
 		request.Request().Header.Set("Authorization", "Bearer "+token)
-		request.Route = &goyave.Route{Meta: map[string]any{MetaAuth: true}}
+		request.Route = &goyave.Route{Meta: map[any]any{MetaAuth{}: true}}
 		resp := server.TestMiddleware(authenticator, request, func(response *goyave.Response, request *goyave.Request) {
 			assert.Nil(t, request.User)
 			assert.Fail(t, "middleware passed despite failed authentication")
@@ -460,7 +460,7 @@ func TestJWTAuthenticator(t *testing.T) {
 
 		request := server.NewTestRequest(http.MethodGet, "/protected", nil)
 		request.Request().Header.Set("Authorization", "Bearer "+token)
-		request.Route = &goyave.Route{Meta: map[string]any{MetaAuth: true}}
+		request.Route = &goyave.Route{Meta: map[any]any{MetaAuth{}: true}}
 		resp := server.TestMiddleware(authenticator, request, func(response *goyave.Response, request *goyave.Request) {
 			assert.Nil(t, request.User)
 			assert.Fail(t, "middleware passed despite failed authentication")
@@ -490,7 +490,7 @@ func TestJWTAuthenticator(t *testing.T) {
 
 		request := server.NewTestRequest(http.MethodGet, "/protected", nil)
 		request.Request().Header.Set("Authorization", "Bearer "+token)
-		request.Route = &goyave.Route{Meta: map[string]any{MetaAuth: true}}
+		request.Route = &goyave.Route{Meta: map[any]any{MetaAuth{}: true}}
 		resp := server.TestMiddleware(authenticator, request, func(response *goyave.Response, request *goyave.Request) {
 			assert.Nil(t, request.User)
 			assert.Fail(t, "middleware passed despite failed authentication")
@@ -520,7 +520,7 @@ func TestJWTAuthenticator(t *testing.T) {
 
 		request := server.NewTestRequest(http.MethodGet, "/protected", nil)
 		request.Request().Header.Set("Authorization", "Bearer "+token)
-		request.Route = &goyave.Route{Meta: map[string]any{MetaAuth: true}}
+		request.Route = &goyave.Route{Meta: map[any]any{MetaAuth{}: true}}
 		user, err := authenticator.Authenticate(request)
 		assert.Nil(t, user)
 		var goyaveErr *errwrap.Error
@@ -539,7 +539,7 @@ func TestJWTAuthenticator(t *testing.T) {
 		authenticator := Middleware(NewJWTAuthenticator(jwtService, mockUserService, jwt.SigningMethodHS256))
 
 		request := server.NewTestRequest(http.MethodGet, "/protected", nil)
-		request.Route = &goyave.Route{Meta: map[string]any{MetaAuth: true}}
+		request.Route = &goyave.Route{Meta: map[any]any{MetaAuth{}: true}}
 		resp := server.TestMiddleware(authenticator, request, func(response *goyave.Response, request *goyave.Request) {
 			assert.Nil(t, request.User)
 			assert.Fail(t, "middleware passed despite failed authentication")
@@ -572,7 +572,7 @@ func TestJWTAuthenticator(t *testing.T) {
 
 		request := server.NewTestRequest(http.MethodGet, "/protected", nil)
 		request.Request().Header.Set("Authorization", "Bearer "+token)
-		request.Route = &goyave.Route{Meta: map[string]any{MetaAuth: true}}
+		request.Route = &goyave.Route{Meta: map[any]any{MetaAuth{}: true}}
 		resp := server.TestMiddleware(authenticator, request, func(response *goyave.Response, request *goyave.Request) {
 			assert.Equal(t, user.ID, request.User.(*TestUser).ID)
 			assert.Equal(t, user.Name, request.User.(*TestUser).Name)
@@ -598,7 +598,7 @@ func TestJWTAuthenticator(t *testing.T) {
 
 		request := server.NewTestRequest(http.MethodGet, "/protected", nil)
 		request.Request().Header.Set("Authorization", "Bearer invalidtoken")
-		request.Route = &goyave.Route{Meta: map[string]any{MetaAuth: true}}
+		request.Route = &goyave.Route{Meta: map[any]any{MetaAuth{}: true}}
 		resp := server.TestMiddleware(authenticator, request, func(response *goyave.Response, request *goyave.Request) {
 			assert.Nil(t, request.User)
 			assert.Fail(t, "middleware passed despite failed authentication")
@@ -625,7 +625,7 @@ func TestJWTAuthenticator(t *testing.T) {
 		authenticator := Middleware(a)
 
 		request := server.NewTestRequest(http.MethodGet, "/protected", nil)
-		request.Route = &goyave.Route{Meta: map[string]any{MetaAuth: true}}
+		request.Route = &goyave.Route{Meta: map[any]any{MetaAuth{}: true}}
 		resp := server.TestMiddleware(authenticator, request, func(response *goyave.Response, request *goyave.Request) {
 			assert.Nil(t, request.User)
 			response.Status(http.StatusOK)

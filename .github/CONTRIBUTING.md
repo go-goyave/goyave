@@ -33,3 +33,7 @@ You are very much welcomed to leave reviews on pull requests, even if they don't
 - **Stay neutral**. Please keep discussions civil and respectful. Don't denigrate or make value judgements. Feel free to express your opinion as long as you don't act like if it is absolute truth.
 
 You are free to ignore any comment on your pull requests that don't comply with these rules.
+
+## AI / LLM usage
+
+This project adheres to the Go project expectations and guidelines for AI/LLM usage: https://go.dev/blog/llm-era

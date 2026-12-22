@@ -20,7 +20,10 @@ import (
 
 type MetaCORS struct{}
 
-// Special route names.
+type metaWriteTimeout struct{}
+type metaReadTimeout struct{}
+
+// Special route names
 const (
 	RouteMethodNotAllowed    = "goyave.method-not-allowed"
 	RouteNotFound            = "goyave.not-found"
@@ -535,15 +538,38 @@ func (r *Router) registerRoute(methods []string, uri string, handler Handler) *R
 	return route
 }
 
+// WriteTimeout define a write timeout for this router and subrouters. This overrides
+// the global write timeout ([config.Server.WriteTimeoutMs]).
+//
+// The timeout starts once the request headers have been read, not on the first write.
+//
+// A zero or negative value is treated as "no timeout".
+func (r *Router) WriteTimeout(d time.Duration) *Router {
+	r.SetMeta(metaWriteTimeout{}, d)
+	return r
+}
+
+// ReadTimeout define a read timeout for this router and subrouters. This overrides
+// the global read timeout ([config.Server.ReadTimeoutMs]).
+//
+// The timeout starts once the request headers have been read, not on the first
+// read of the body. Reading the headers is limited by the global [config.Server.ReadHeaderTimeoutMs].
+//
+// A zero or negative value is treated as "no timeout".
+func (r *Router) ReadTimeout(d time.Duration) *Router {
+	r.SetMeta(metaReadTimeout{}, d)
+	return r
+}
+
 // Registrer qualifies a controller that registers its routes itself.
 // It is required for controllers to implement this interface if you want
-// to use `router.Controller()`.
+// to use [Router.Controller].
 type Registrer interface {
 	RegisterRoutes(router *Router)
 }
 
-// Controller register all routes for a controller implementing the `Registrer` interface.
-// Automatically calls `RegisterRoutes()` on the given controller.
+// Controller register all routes for a controller implementing the [Registrer] interface.
+// Automatically calls [Registrer.RegisterRoutes] on the given controller.
 func (r *Router) Controller(controller Registrer) *Router {
 	controller.RegisterRoutes(r)
 	return r
@@ -553,6 +579,16 @@ func (r *Router) requestHandler(match *routeMatch, w http.ResponseWriter, rawReq
 	request := makeCleanRequest(rawRequest, startTime, match.route, match.parameters)
 
 	r.startOTel(request)
+
+	writeTimeout, hasWriteTimeout := match.route.LookupMeta(metaWriteTimeout{})
+	readTimeout, hasReadTimeout := match.route.LookupMeta(metaReadTimeout{})
+	respCtrl := http.NewResponseController(w)
+	if hasWriteTimeout {
+		_ = respCtrl.SetWriteDeadline(timeoutDeadline(startTime, writeTimeout.(time.Duration)))
+	}
+	if hasReadTimeout && hasBody(rawRequest) {
+		_ = respCtrl.SetReadDeadline(timeoutDeadline(startTime, readTimeout.(time.Duration)))
+	}
 
 	response := NewResponse(r.server, request, w)
 	handler := match.route.handler
@@ -578,6 +614,24 @@ func (r *Router) requestHandler(match *routeMatch, w http.ResponseWriter, rawReq
 		requestPool.Put(request)
 		responsePool.Put(response)
 	}
+}
+
+func hasBody(req *http.Request) bool {
+	if req.ContentLength == 0 {
+		return false
+	}
+	if lcr, ok := req.Body.(*lazyCountReader); ok {
+		return lcr.ReadCloser != http.NoBody
+	}
+
+	return req.Body != http.NoBody
+}
+
+func timeoutDeadline(start time.Time, d time.Duration) time.Time {
+	if d <= 0 {
+		return time.Time{}
+	}
+	return start.Add(d)
 }
 
 // finalize the request's life-cycle.

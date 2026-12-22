@@ -1,13 +1,18 @@
 package goyave
 
 import (
+	"bytes"
+	"context"
 	"fmt"
 	"io"
 	"io/fs"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"strings"
 	"testing"
+	"testing/synctest"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -611,4 +616,238 @@ func TestRouter(t *testing.T) {
 			})
 		}
 	})
+
+	t.Run("WriteTimeout", func(t *testing.T) {
+		cases := []struct {
+			desc        string
+			url         string
+			wantTimeout bool
+		}{
+			{
+				desc:        "global_timeout",
+				url:         "/global",
+				wantTimeout: true,
+			},
+			{
+				desc:        "global_ok",
+				url:         "/global-ok",
+				wantTimeout: false,
+			},
+			{
+				desc:        "long_timeout",
+				url:         "/long/timeout",
+				wantTimeout: true,
+			},
+			{
+				desc:        "long_ok",
+				url:         "/long/ok",
+				wantTimeout: false,
+			},
+			{
+				desc:        "short_timeout",
+				url:         "/short",
+				wantTimeout: true,
+			},
+			{
+				desc:        "short_ok",
+				url:         "/short-ok",
+				wantTimeout: false,
+			},
+			{
+				desc:        "negative",
+				url:         "/negative",
+				wantTimeout: false,
+			},
+		}
+
+		for _, c := range cases {
+			t.Run(c.desc, func(t *testing.T) {
+				synctest.Test(t, func(t *testing.T) {
+					handler := func(wait time.Duration) Handler {
+						return func(resp *Response, _ *Request) {
+							resp.WriteHeader(http.StatusOK)
+							_, _ = resp.Write([]byte("hello"))
+							resp.Flush()
+							time.Sleep(wait)
+							_, _ = resp.Write([]byte("world"))
+						}
+					}
+
+					router := prepareRouterTest()
+					server := httptest.NewTestServer(t, router)
+					server.Config.WriteTimeout = 10 * time.Second
+					router.Get("/global", handler(11*time.Second))
+					router.Get("/global-ok", handler(9*time.Second))
+
+					subrouter := router.Subrouter("/long").WriteTimeout(time.Second * 20)
+					subrouter.Get("/timeout", handler(21*time.Second))
+					subrouter.Get("/ok", handler(19*time.Second))
+
+					router.Get("/short", handler(time.Second+time.Millisecond)).WriteTimeout(time.Second)
+					router.Get("/short-ok", handler(500*time.Millisecond)).WriteTimeout(time.Second)
+
+					router.Get("/negative", handler(3600*time.Second)).WriteTimeout(-time.Second)
+
+					client := server.Client()
+					rawRequest, err := http.NewRequest(http.MethodGet, server.URL+c.url, nil)
+					require.NoError(t, err)
+					resp, err := client.Do(rawRequest)
+					require.NoError(t, err)
+					defer func() { _ = resp.Body.Close() }()
+					body, err := io.ReadAll(resp.Body)
+					if c.wantTimeout {
+						require.ErrorIs(t, err, io.ErrUnexpectedEOF)
+					} else {
+						require.NoError(t, err)
+						assert.Equal(t, "helloworld", string(body))
+					}
+				})
+			})
+		}
+	})
+
+	t.Run("ReadTimeout", func(t *testing.T) {
+		cases := []struct {
+			desc        string
+			url         string
+			wantTimeout bool
+			wait        time.Duration
+		}{
+			{
+				desc:        "global_timeout",
+				url:         "/global",
+				wait:        11 * time.Second,
+				wantTimeout: true,
+			},
+			{
+				desc:        "global_ok",
+				url:         "/global",
+				wait:        9 * time.Second,
+				wantTimeout: false,
+			},
+			{
+				desc:        "long_timeout",
+				url:         "/long",
+				wait:        21 * time.Second,
+				wantTimeout: true,
+			},
+			{
+				desc:        "long_ok",
+				url:         "/long",
+				wait:        19 * time.Second,
+				wantTimeout: false,
+			},
+			{
+				desc:        "short_timeout",
+				url:         "/short",
+				wait:        time.Second + time.Millisecond,
+				wantTimeout: true,
+			},
+			{
+				desc:        "short_ok",
+				url:         "/short",
+				wait:        500 * time.Millisecond,
+				wantTimeout: false,
+			},
+			{
+				desc:        "negative",
+				url:         "/negative",
+				wait:        3600 * time.Second,
+				wantTimeout: false,
+			},
+		}
+
+		for _, c := range cases {
+			t.Run(c.desc, func(t *testing.T) {
+				synctest.Test(t, func(t *testing.T) {
+					handler := func(resp *Response, req *Request) {
+						_, err := io.ReadAll(req.Body())
+						if c.wantTimeout {
+							assert.ErrorIs(t, err, os.ErrDeadlineExceeded)
+						} else {
+							assert.NoError(t, err)
+						}
+						resp.String(http.StatusOK, "helloworld")
+					}
+
+					router := prepareRouterTest()
+					server := httptest.NewTestServer(t, router)
+					server.Config.ReadTimeout = 10 * time.Second
+					router.Post("/global", handler)
+
+					subrouter := router.Subrouter("/long").ReadTimeout(time.Second * 20)
+					subrouter.Post("/", handler)
+
+					router.Post("/short", handler).ReadTimeout(time.Second)
+					router.Post("/negative", handler).ReadTimeout(-time.Second)
+
+					reader := &delayedReader{
+						Reader: bytes.NewBufferString("large payload"),
+						ctx:    t.Context(),
+						delay:  c.wait,
+					}
+
+					client := server.Client()
+					rawRequest, err := http.NewRequest(http.MethodPost, server.URL+c.url, reader)
+					require.NoError(t, err)
+					resp, err := client.Do(rawRequest)
+					require.NoError(t, err)
+					defer func() { _ = resp.Body.Close() }()
+					body, err := io.ReadAll(resp.Body)
+					require.NoError(t, err) // The server stops reading and responds right away
+					assert.Equal(t, "helloworld", string(body))
+				})
+			})
+		}
+
+		t.Run("empty_body", func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				handler := func(resp *Response, req *Request) {
+					_, err := io.ReadAll(req.Body())
+					assert.NoError(t, err)
+					time.Sleep(time.Second + time.Millisecond)
+					assert.NoError(t, req.Context().Err())
+					resp.String(http.StatusOK, "helloworld")
+				}
+
+				router := prepareRouterTest()
+				server := httptest.NewTestServer(t, router)
+				server.Config.ReadTimeout = 10 * time.Second
+				router.Get("/short", handler).ReadTimeout(time.Second)
+
+				reader := &delayedReader{
+					Reader: &bytes.Buffer{},
+					ctx:    t.Context(),
+				}
+
+				client := server.Client()
+				rawRequest, err := http.NewRequest(http.MethodGet, server.URL+"/short", reader)
+				require.NoError(t, err)
+				resp, err := client.Do(rawRequest)
+				require.NoError(t, err)
+				defer func() { _ = resp.Body.Close() }()
+				body, err := io.ReadAll(resp.Body)
+				require.NoError(t, err)
+				assert.Equal(t, "helloworld", string(body))
+			})
+		})
+	})
+}
+
+type delayedReader struct {
+	io.Reader
+	ctx   context.Context
+	delay time.Duration
+}
+
+func (r *delayedReader) Read(p []byte) (int, error) {
+	if r.delay > 0 {
+		select {
+		case <-time.After(r.delay):
+			r.delay = 0 // only wait once
+		case <-r.ctx.Done():
+			return 0, r.ctx.Err()
+		}
+	}
+	return r.Reader.Read(p)
 }

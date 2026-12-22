@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/samber/lo"
 	"goyave.dev/goyave/v6/cors"
@@ -93,6 +94,29 @@ func (r *Route) Name(name string) *Route {
 
 	r.name = name
 	r.parent.namedRoutes[name] = r
+	return r
+}
+
+// WriteTimeout define a write timeout for this route. This overrides
+// the global write timeout ([config.Server.WriteTimeoutMs]).
+//
+// The timeout starts once the request headers have been read, not on the first write.
+//
+// A zero or negative value is treated as "no timeout".
+func (r *Route) WriteTimeout(d time.Duration) *Route {
+	r.SetMeta(metaWriteTimeout{}, d)
+	return r
+}
+
+// ReadTimeout define a read timeout for this route. This overrides
+// the global read timeout ([config.Server.ReadTimeoutMs]).
+//
+// The timeout starts once the request headers have been read, not on the first
+// read of the body. Reading the headers is limited by the global [config.Server.ReadHeaderTimeoutMs].
+//
+// A zero or negative value is treated as "no timeout".
+func (r *Route) ReadTimeout(d time.Duration) *Route {
+	r.SetMeta(metaReadTimeout{}, d)
 	return r
 }
 

@@ -40,6 +40,7 @@
   - Logger is now an accessor function, not a field. Field unexported. Set the logger with Options instead.
   - Removed the RegisterRoutes method. Unnecessary complexity. Register routes using `server.Router()` instead. You can more easily pass your services to your controllers too
   - Router regex cache is cleared on Start.
+  - Added `Router.WriteTimeout`, `Router.ReadTimeout`, `Route.WriteTimeout` and `Route.ReadTimeout`, which allow overriding the server's default read/write timeouts on a subrouter/route basis.
 - Route and Router Meta now use struct keys instead of strings, just like `Request.Extra`. This makes for stronger typing, eliminates collision risks and allows packages to control whether the meta should be accessible outside the package or not (using exported or unexported symbols).
 - websocket: New() now takes a configuration struct as parameter
 - validation:

@@ -165,7 +165,6 @@ func (l *Languages) GetAvailableLanguages() []string {
 // A language given a quality value of 0 is not acceptable (RFC 9110 section 12.4.2)
 // and is never used, unless it is the default language and no other language matched.
 func (l *Languages) DetectLanguage(lang string) *Language {
-	// TODO golang.org/x/text/language.ParseAcceptLanguage
 	values := httputil.ParseMultiValuesHeader(lang)
 	for _, lang := range values {
 		if lang.Priority == 0 { // Not acceptable according to RFC 9110
@@ -177,8 +176,9 @@ func (l *Languages) DetectLanguage(lang string) *Language {
 		if match, ok := l.languages[lang.Value]; ok {
 			return match
 		}
+		prefix := lang.Value + "-"
 		for key, v := range l.languages {
-			if strings.HasPrefix(key, lang.Value) {
+			if strings.HasPrefix(key, prefix) {
 				// TODO priority for languages? The "first available variant" is random because keys are not ordered.
 				// Ordering alphabetically won't always produce the desired result (e.g. en-UK < en-US)
 				// Can create a slice of language names (so the order will be the order in which the languages have been added)

@@ -158,9 +158,7 @@ func (suite *LangTestSuite) TestGetAvailableLanguages() {
 
 func (suite *LangTestSuite) TestDetectLanguage() {
 	l := New()
-	if err := l.Load(&osfs.FS{}, "fr-FR", "resources/lang/en-US"); err != nil {
-		panic(err)
-	}
+	suite.NoError(l.Load(&osfs.FS{}, "fr-FR", "resources/lang/en-US"))
 
 	suite.Equal(l.languages["en-US"], l.DetectLanguage("en"))
 	suite.Equal(l.languages["en-US"], l.DetectLanguage("en-US, fr"))
@@ -183,6 +181,11 @@ func (suite *LangTestSuite) TestDetectLanguage() {
 
 	// With every language rejected, the default language is still the fallback
 	suite.Equal(l.languages["en-US"], l.DetectLanguage("en-US;q=0"))
+	suite.Equal(l.languages["en-US"], l.DetectLanguage("en-UK;q=0"))
+
+	// Finnish / Filipino variants
+	l.languages["fil-PH"] = &Language{name: "fil-PH"}
+	suite.Equal(l.languages["en-US"], l.DetectLanguage("fi")) // Finnish should not match Filipino
 }
 
 func (suite *LangTestSuite) TestLanguagesGet() {

@@ -137,8 +137,8 @@
 - Added preload middleware
 - `fsutil.GetFileExtension` removed. Use `strings.CutLast(filename, ".")` instead.
 - language:
-  - Fixed a bug in DetectLanguage when matching language variants. Finnish (fi) language could match Filipino (fil). The entire prefix segment is now checked, including the dash.
-  - Language name and variant matching is now case-insensitive
+  - Language name and variant matching is now case-insensitive.
+  - The first variant language loaded is also registered without it's subtag. For example, if you load "fr-FR", it will also be registered as "fr". This allows `DetectLanguage` to return a deterministic preferred language variant when no variant is provided.
 
 TODO docs pass with links
 TODO cleanup resources directory

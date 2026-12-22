@@ -68,7 +68,7 @@ func TestServer(t *testing.T) {
 		assert.True(t, s.debug)
 		assert.NotNil(t, s.Lang)
 		assert.Equal(t, "en-US", s.Lang.Default)
-		assert.ElementsMatch(t, []string{"en-US", "en-UK"}, s.Lang.GetAvailableLanguages()) // All available languages are loaded
+		assert.ElementsMatch(t, []string{"en", "en-us", "en-uk"}, s.Lang.GetAvailableLanguages()) // All available languages are loaded
 
 		assert.Equal(t, "[::1]:8080", s.server.Addr)
 		assert.Equal(t, 10*time.Second, s.server.WriteTimeout)
@@ -119,7 +119,7 @@ func TestServer(t *testing.T) {
 		require.NoError(t, err)
 
 		assert.Equal(t, logger, server.Logger())
-		assert.ElementsMatch(t, []string{"en-US", "en-UK"}, server.Lang.GetAvailableLanguages())
+		assert.ElementsMatch(t, []string{"en", "en-us", "en-uk"}, server.Lang.GetAvailableLanguages())
 		assert.Equal(t, "load US", server.Lang.Get("en-US", "test-load"))
 		assert.Equal(t, "load UK", server.Lang.Get("en-UK", "test-load"))
 		assert.NotNil(t, server.otelTracer)

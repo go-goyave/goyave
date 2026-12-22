@@ -27,16 +27,22 @@ type Languages struct {
 func New() *Languages {
 	langKey := strings.ToLower(enUS.name)
 	l := &Languages{
-		languages: make(map[string]*Language, 1),
+		languages: make(map[string]*Language, 2),
 		Default:   langKey,
 	}
-	l.languages[langKey] = enUS.clone()
+	l.addLang(langKey, enUS.clone())
 	return l
 }
 
 // LoadAllAvailableLanguages loads every available language directory.
 // If the given FS implements [fsutil.WorkingDirFS], the directory
 // used will be "<working directory>/resources/lang".
+//
+// The first variant of a language is used as the preferred variant in [Languages.DetectLanguage]
+// if no variant is provided (e.g.: "fr" will match with "fr-FR" if "fr-FR" is the first french
+// language loaded). The order depends on the given's filesystem ordering, usually sorted alphabetically.
+// If you want to define the preferred variant manually, load the languages using [Languages.Load] in the
+// desired order.
 func (l *Languages) LoadAllAvailableLanguages(fs fsutil.FS) error {
 	langDirectory := "."
 	if wd, ok := fs.(fsutil.WorkingDirFS); ok {
@@ -49,8 +55,13 @@ func (l *Languages) LoadAllAvailableLanguages(fs fsutil.FS) error {
 	return l.LoadDirectory(fs, langDirectory)
 }
 
-// LoadDirectory loads every language directory
-// in the given directory if it exists.
+// LoadDirectory loads every language directory in the given directory if it exists.
+//
+// The first variant of a language is used as the preferred variant in [Languages.DetectLanguage]
+// if no variant is provided (e.g.: "fr" will match with "fr-FR" if "fr-FR" is the first french
+// language loaded). The order depends on the given's filesystem ordering, usually sorted alphabetically.
+// If you want to define the preferred variant manually, load the languages using [Languages.Load] in the
+// desired order.
 func (l *Languages) LoadDirectory(fs fsutil.FS, directory string) error {
 	if !fsutil.IsDirectory(fs, directory) {
 		return nil
@@ -113,9 +124,24 @@ func (l *Languages) load(fs fsutil.FS, lang string, path string) error {
 	if existingLang, exists := l.languages[langKey]; exists {
 		mergeLang(existingLang, langStruct)
 	} else {
-		l.languages[langKey] = langStruct
+		l.addLang(langKey, langStruct)
 	}
 	return nil
+}
+
+func (l *Languages) addLang(key string, lang *Language) {
+	l.languages[key] = lang
+
+	// If the language is a variant, set it as parent language for lookup when no variant is provided in DetectLanguage
+	parent, _, ok := strings.Cut(key, "-")
+	if !ok {
+		return
+	}
+	// Keep the exact language or first variant loaded.
+	if _, exists := l.languages[parent]; exists {
+		return
+	}
+	l.languages[parent] = lang
 }
 
 // GetLanguage returns a language by its name.
@@ -179,18 +205,8 @@ func (l *Languages) DetectLanguage(lang string) *Language {
 		if lang.Value == "*" { // Accept anything, so return default language
 			break
 		}
-		langName := strings.ToLower(lang.Value)
-		if match, ok := l.languages[langName]; ok {
+		if match, ok := l.languages[strings.ToLower(lang.Value)]; ok {
 			return match
-		}
-		prefix := langName + "-"
-		for key, v := range l.languages {
-			if strings.HasPrefix(key, prefix) {
-				// TODO priority for languages? The "first available variant" is random because keys are not ordered.
-				// Ordering alphabetically won't always produce the desired result (e.g. en-UK < en-US)
-				// Can create a slice of language names (so the order will be the order in which the languages have been added)
-				return v
-			}
 		}
 	}
 

@@ -37,8 +37,11 @@ func (suite *LangTestSuite) SetupSuite() {
 func (suite *LangTestSuite) TestNew() {
 	l := New()
 	expected := &Languages{
-		languages: map[string]*Language{strings.ToLower(enUS.name): enUS},
-		Default:   strings.ToLower(enUS.name),
+		languages: map[string]*Language{
+			strings.ToLower(enUS.name): enUS,
+			"en":                       enUS,
+		},
+		Default: strings.ToLower(enUS.name),
 	}
 	suite.Equal(expected, l)
 }
@@ -47,7 +50,7 @@ func (suite *LangTestSuite) TestLoadError() {
 	l := New()
 	err := l.Load(&osfs.FS{}, "notalanguagedir", "notalanguagepath")
 	suite.Error(err)
-	suite.Len(l.languages, 1)
+	suite.Len(l.languages, 2)
 }
 
 func (suite *LangTestSuite) TestLoadInvalid() {
@@ -59,7 +62,7 @@ func (suite *LangTestSuite) TestLoadOverride() {
 	l := New()
 	err := l.Load(&osfs.FS{}, "en-US", "resources/lang/en-US")
 	suite.NoError(err)
-	suite.Len(l.languages, 1)
+	suite.Len(l.languages, 2) // en + en-US
 	suite.Equal("rule override", l.languages["en-us"].validation.rules["override"])
 	suite.Equal("Custom line", l.languages["en-us"].lines["custom-line"])
 }
@@ -68,7 +71,7 @@ func (suite *LangTestSuite) TestLoad() {
 	l := New()
 	err := l.Load(&osfs.FS{}, "en-UK", "resources/lang/en-UK")
 	suite.NoError(err)
-	suite.Len(l.languages, 2)
+	suite.Len(l.languages, 3) // en + en-US + en-UK
 	expected := &Language{
 		name: "en-UK",
 		lines: map[string]string{
@@ -85,7 +88,7 @@ func (suite *LangTestSuite) TestLoad() {
 
 	err = l.Load(&osfs.FS{}, "en-UK", "resources/lang/en-US") // Overriding en-UK with the lines in en-US
 	suite.NoError(err)
-	suite.Len(l.languages, 2)
+	suite.Len(l.languages, 3)
 	expected = &Language{
 		name: "en-UK",
 		lines: map[string]string{
@@ -113,9 +116,10 @@ func (suite *LangTestSuite) TestLoad() {
 func (suite *LangTestSuite) TestLoadAllAvailableLanguages() {
 	l := New()
 	suite.NoError(l.LoadAllAvailableLanguages(&osfs.FS{}))
-	suite.Len(l.languages, 2)
+	suite.Len(l.languages, 3)
 	suite.Contains(l.languages, "en-us")
 	suite.Contains(l.languages, "en-uk")
+	suite.Contains(l.languages, "en")
 }
 
 func (suite *LangTestSuite) TestGetLanguage() {
@@ -156,7 +160,7 @@ func (suite *LangTestSuite) TestGetAvailableLanguages() {
 		return
 	}
 
-	suite.ElementsMatch([]string{"en-us", "en-uk"}, l.GetAvailableLanguages())
+	suite.ElementsMatch([]string{"en", "en-us", "en-uk"}, l.GetAvailableLanguages())
 }
 
 func (suite *LangTestSuite) TestDetectLanguage() {
@@ -189,8 +193,15 @@ func (suite *LangTestSuite) TestDetectLanguage() {
 	suite.Equal(l.languages["en-us"], l.DetectLanguage("en-UK;q=0"))
 
 	// Finnish / Filipino variants
-	l.languages["fil-ph"] = &Language{name: "fil-PH"}
+	l.addLang("fil-ph", &Language{name: "fil-PH"})
 	suite.Equal(l.languages["en-us"], l.DetectLanguage("fi")) // Finnish should not match Filipino
+
+	// Lookup must be deterministic
+	// "fr-FR" was loaded first so it's the preferred variant.
+	l.addLang("fr-ca", &Language{name: "fr-CA"})
+	for range 100 {
+		suite.Equal(l.languages["fr-fr"], l.DetectLanguage("fr"))
+	}
 }
 
 func (suite *LangTestSuite) TestLanguagesGet() {

@@ -20,21 +20,22 @@ type Languages struct {
 	Default   string
 }
 
-// New create a `Languages` with preloaded default language "en-US".
+// New create a [Languages] with preloaded default language "en-US".
 //
-// The default language can be replaced by modifying the `Default` field
+// The default language can be replaced by modifying the [Languages.Default] field
 // in the returned struct.
 func New() *Languages {
+	langKey := strings.ToLower(enUS.name)
 	l := &Languages{
 		languages: make(map[string]*Language, 1),
-		Default:   enUS.name,
+		Default:   langKey,
 	}
-	l.languages[enUS.name] = enUS.clone()
+	l.languages[langKey] = enUS.clone()
 	return l
 }
 
 // LoadAllAvailableLanguages loads every available language directory.
-// If the given FS implements `fsutil.WorkingDirFS`, the directory
+// If the given FS implements [fsutil.WorkingDirFS], the directory
 // used will be "<working directory>/resources/lang".
 func (l *Languages) LoadAllAvailableLanguages(fs fsutil.FS) error {
 	langDirectory := "."
@@ -108,10 +109,11 @@ func (l *Languages) load(fs fsutil.FS, lang string, path string) error {
 		return err
 	}
 
-	if existingLang, exists := l.languages[lang]; exists {
+	langKey := strings.ToLower(lang) // Matching must be case-insensitive
+	if existingLang, exists := l.languages[langKey]; exists {
 		mergeLang(existingLang, langStruct)
 	} else {
-		l.languages[lang] = langStruct
+		l.languages[langKey] = langStruct
 	}
 	return nil
 }
@@ -119,8 +121,10 @@ func (l *Languages) load(fs fsutil.FS, lang string, path string) error {
 // GetLanguage returns a language by its name.
 // If the language is not available, returns a dummy language
 // that will always return the entry name.
+//
+// Language name matching is case-insensitive.
 func (l *Languages) GetLanguage(lang string) *Language {
-	if lang, ok := l.languages[lang]; ok {
+	if lang, ok := l.languages[strings.ToLower(lang)]; ok {
 		return lang
 	}
 	return &Language{
@@ -140,13 +144,15 @@ func (l *Languages) GetDefault() *Language {
 
 // IsAvailable returns true if the language is available.
 func (l *Languages) IsAvailable(lang string) bool {
-	_, exists := l.languages[lang]
+	_, exists := l.languages[strings.ToLower(lang)]
 	return exists
 }
 
 // GetAvailableLanguages returns a slice of all loaded languages.
 // This can be used to generate different routes for all languages
 // supported by your applications.
+//
+// Language names are returned in lower case in a non-deterministic order.
 //
 //	/en/products
 //	/fr/produits
@@ -173,10 +179,11 @@ func (l *Languages) DetectLanguage(lang string) *Language {
 		if lang.Value == "*" { // Accept anything, so return default language
 			break
 		}
-		if match, ok := l.languages[lang.Value]; ok {
+		langName := strings.ToLower(lang.Value)
+		if match, ok := l.languages[langName]; ok {
 			return match
 		}
-		prefix := lang.Value + "-"
+		prefix := langName + "-"
 		for key, v := range l.languages {
 			if strings.HasPrefix(key, prefix) {
 				// TODO priority for languages? The "first available variant" is random because keys are not ordered.
@@ -207,7 +214,7 @@ func (l *Languages) DetectLanguage(lang string) *Language {
 //
 //	lang.Get("en-US", "greetings", ":username", user.Name)
 func (l *Languages) Get(lang string, line string, placeholders ...string) string {
-	language, exists := l.languages[lang]
+	language, exists := l.languages[strings.ToLower(lang)]
 	if !exists {
 		return line
 	}

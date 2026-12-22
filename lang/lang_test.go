@@ -4,6 +4,7 @@ import (
 	"os"
 	"path"
 	"runtime"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/suite"
@@ -36,8 +37,8 @@ func (suite *LangTestSuite) SetupSuite() {
 func (suite *LangTestSuite) TestNew() {
 	l := New()
 	expected := &Languages{
-		languages: map[string]*Language{enUS.name: enUS},
-		Default:   enUS.name,
+		languages: map[string]*Language{strings.ToLower(enUS.name): enUS},
+		Default:   strings.ToLower(enUS.name),
 	}
 	suite.Equal(expected, l)
 }
@@ -59,8 +60,8 @@ func (suite *LangTestSuite) TestLoadOverride() {
 	err := l.Load(&osfs.FS{}, "en-US", "resources/lang/en-US")
 	suite.NoError(err)
 	suite.Len(l.languages, 1)
-	suite.Equal("rule override", l.languages["en-US"].validation.rules["override"])
-	suite.Equal("Custom line", l.languages["en-US"].lines["custom-line"])
+	suite.Equal("rule override", l.languages["en-us"].validation.rules["override"])
+	suite.Equal("Custom line", l.languages["en-us"].lines["custom-line"])
 }
 
 func (suite *LangTestSuite) TestLoad() {
@@ -80,7 +81,7 @@ func (suite *LangTestSuite) TestLoad() {
 			fields: map[string]string{},
 		},
 	}
-	suite.Equal(expected, l.languages["en-UK"])
+	suite.Equal(expected, l.languages["en-uk"])
 
 	err = l.Load(&osfs.FS{}, "en-UK", "resources/lang/en-US") // Overriding en-UK with the lines in en-US
 	suite.NoError(err)
@@ -106,15 +107,15 @@ func (suite *LangTestSuite) TestLoad() {
 			},
 		},
 	}
-	suite.Equal(expected, l.languages["en-UK"])
+	suite.Equal(expected, l.languages["en-uk"])
 }
 
 func (suite *LangTestSuite) TestLoadAllAvailableLanguages() {
 	l := New()
 	suite.NoError(l.LoadAllAvailableLanguages(&osfs.FS{}))
 	suite.Len(l.languages, 2)
-	suite.Contains(l.languages, "en-US")
-	suite.Contains(l.languages, "en-UK")
+	suite.Contains(l.languages, "en-us")
+	suite.Contains(l.languages, "en-uk")
 }
 
 func (suite *LangTestSuite) TestGetLanguage() {
@@ -123,7 +124,7 @@ func (suite *LangTestSuite) TestGetLanguage() {
 		suite.Error(err)
 		return
 	}
-	suite.Equal(l.languages["en-UK"], l.GetLanguage("en-UK"))
+	suite.Equal(l.languages["en-uk"], l.GetLanguage("en-UK"))
 	suite.Equal("dummy", l.GetLanguage("fr-FR").Name())
 }
 
@@ -137,13 +138,15 @@ func (suite *LangTestSuite) TestDummyLanguage() {
 
 func (suite *LangTestSuite) TestGetDefault() {
 	l := New()
-	suite.Equal(l.languages["en-US"], l.GetDefault())
+	suite.Equal(l.languages["en-us"], l.GetDefault())
 }
 
 func (suite *LangTestSuite) TestIsAvailable() {
 	l := New()
 	suite.True(l.IsAvailable("en-US"))
+	suite.True(l.IsAvailable("en-us")) // Case-insensitive
 	suite.False(l.IsAvailable("fr-FR"))
+	suite.False(l.IsAvailable("fr-fr"))
 }
 
 func (suite *LangTestSuite) TestGetAvailableLanguages() {
@@ -153,39 +156,41 @@ func (suite *LangTestSuite) TestGetAvailableLanguages() {
 		return
 	}
 
-	suite.ElementsMatch([]string{"en-US", "en-UK"}, l.GetAvailableLanguages())
+	suite.ElementsMatch([]string{"en-us", "en-uk"}, l.GetAvailableLanguages())
 }
 
 func (suite *LangTestSuite) TestDetectLanguage() {
 	l := New()
 	suite.NoError(l.Load(&osfs.FS{}, "fr-FR", "resources/lang/en-US"))
 
-	suite.Equal(l.languages["en-US"], l.DetectLanguage("en"))
-	suite.Equal(l.languages["en-US"], l.DetectLanguage("en-US, fr"))
-	suite.Equal(l.languages["fr-FR"], l.DetectLanguage("fr-FR"))
-	suite.Equal(l.languages["fr-FR"], l.DetectLanguage("fr"))
-	suite.Equal(l.languages["en-US"], l.DetectLanguage("fr, en-US"))
-	suite.Equal(l.languages["fr-FR"], l.DetectLanguage("fr-FR, en-US"))
-	suite.Equal(l.languages["fr-FR"], l.DetectLanguage("fr, en-US;q=0.9"))
-	suite.Equal(l.languages["en-US"], l.DetectLanguage("en, fr-FR;q=0.9"))
-	suite.Equal(l.languages["fr-FR"], l.DetectLanguage("en-US;q=0.5, fr-FR; q=0.9"))
-	suite.Equal(l.languages["en-US"], l.DetectLanguage("*"))
-	suite.Equal(l.languages["en-US"], l.DetectLanguage("notalang"))
-	suite.Equal(l.languages["en-US"], l.DetectLanguage(""))
+	suite.Equal(l.languages["en-us"], l.DetectLanguage("en"))
+	suite.Equal(l.languages["en-us"], l.DetectLanguage("en-US, fr"))
+	suite.Equal(l.languages["en-us"], l.DetectLanguage("en-us, fr"))
+	suite.Equal(l.languages["fr-fr"], l.DetectLanguage("fr-FR"))
+	suite.Equal(l.languages["fr-fr"], l.DetectLanguage("fr-fr"))
+	suite.Equal(l.languages["fr-fr"], l.DetectLanguage("fr"))
+	suite.Equal(l.languages["en-us"], l.DetectLanguage("fr, en-US"))
+	suite.Equal(l.languages["fr-fr"], l.DetectLanguage("fr-FR, en-US"))
+	suite.Equal(l.languages["fr-fr"], l.DetectLanguage("fr, en-US;q=0.9"))
+	suite.Equal(l.languages["en-us"], l.DetectLanguage("en, fr-FR;q=0.9"))
+	suite.Equal(l.languages["fr-fr"], l.DetectLanguage("en-US;q=0.5, fr-FR; q=0.9"))
+	suite.Equal(l.languages["en-us"], l.DetectLanguage("*"))
+	suite.Equal(l.languages["en-us"], l.DetectLanguage("notalang"))
+	suite.Equal(l.languages["en-us"], l.DetectLanguage(""))
 
 	// A quality value of 0 means "not acceptable"
-	suite.Equal(l.languages["en-US"], l.DetectLanguage("fr-FR;q=0"))
-	suite.Equal(l.languages["en-US"], l.DetectLanguage("fr;q=0"))
-	suite.Equal(l.languages["en-US"], l.DetectLanguage("notalang, fr-FR;q=0"))
-	suite.Equal(l.languages["fr-FR"], l.DetectLanguage("en-US;q=0, fr-FR;q=0.1"))
+	suite.Equal(l.languages["en-us"], l.DetectLanguage("fr-FR;q=0"))
+	suite.Equal(l.languages["en-us"], l.DetectLanguage("fr;q=0"))
+	suite.Equal(l.languages["en-us"], l.DetectLanguage("notalang, fr-FR;q=0"))
+	suite.Equal(l.languages["fr-fr"], l.DetectLanguage("en-US;q=0, fr-FR;q=0.1"))
 
 	// With every language rejected, the default language is still the fallback
-	suite.Equal(l.languages["en-US"], l.DetectLanguage("en-US;q=0"))
-	suite.Equal(l.languages["en-US"], l.DetectLanguage("en-UK;q=0"))
+	suite.Equal(l.languages["en-us"], l.DetectLanguage("en-US;q=0"))
+	suite.Equal(l.languages["en-us"], l.DetectLanguage("en-UK;q=0"))
 
 	// Finnish / Filipino variants
-	l.languages["fil-PH"] = &Language{name: "fil-PH"}
-	suite.Equal(l.languages["en-US"], l.DetectLanguage("fi")) // Finnish should not match Filipino
+	l.languages["fil-ph"] = &Language{name: "fil-PH"}
+	suite.Equal(l.languages["en-us"], l.DetectLanguage("fi")) // Finnish should not match Filipino
 }
 
 func (suite *LangTestSuite) TestLanguagesGet() {

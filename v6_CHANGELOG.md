@@ -138,6 +138,7 @@
 - `fsutil.GetFileExtension` removed. Use `strings.CutLast(filename, ".")` instead.
 - language:
   - Fixed a bug in DetectLanguage when matching language variants. Finnish (fi) language could match Filipino (fil). The entire prefix segment is now checked, including the dash.
+  - Language name and variant matching is now case-insensitive
 
 TODO docs pass with links
 TODO cleanup resources directory

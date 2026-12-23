@@ -1,7 +1,7 @@
 package errwrap
 
 import (
-	"encoding/json"
+	"encoding/json/v2"
 	"fmt"
 	"runtime"
 	"strings"
@@ -12,7 +12,7 @@ import (
 // MaxStackDepth the maximum number of frames collected when creating a new Error.
 var MaxStackDepth = 50
 
-// Error wraps an errors and attaches callers at the time of creation.
+// Error wraps errors and attaches callers at the time of creation.
 // This implementation provides information for debugging or error reporting.
 // It is encouraged to use this type of error everywhere a function can return
 // an unexpected error. Functions returning an error that is only indicative should
@@ -26,7 +26,7 @@ type Error struct {
 // New create a new [*Error]. Collects the function callers.
 //
 // If the given reason is already of type [*Error], returns it without change.
-// If the reason is a slice of [error], joins them using std's [errors.Join].
+// If the reason is a slice of [error], each non-nil error in the slice is stored as a separate reason.
 //
 // If the given reason is `nil`, returns `nil`. If the reason is `[]error`, `[]*Error` or `[]any`,
 // the `nil` elements are ignored. `nil` is returned if the reason is an empty slice.
@@ -42,7 +42,7 @@ func New(reason any) error {
 // amount of frames.
 //
 // If the given reason is already of type [*Error], returns it without change.
-// If the reason is a slice of [error], joins them using std's [errors.Join].
+// If the reason is a slice of [error], each non-nil error in the slice is stored as a separate reason.
 //
 // If the given reason is `nil`, returns `nil`. If the reason is `[]error`, `[]*Error` or `[]any`,
 // the `nil` elements are ignored. `nil` is returned if the reason is an empty slice.
@@ -57,7 +57,7 @@ func NewSkip(reason any, skip int) error {
 	if r, ok := reason.(*Error); ok {
 		return r
 	}
-	callers := make([]uintptr, 50)
+	callers := make([]uintptr, 50) // FIXME use MaxStackDepth
 	_ = runtime.Callers(skip, callers)
 
 	reasons := toErr(reason)

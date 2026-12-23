@@ -14,8 +14,6 @@ import (
 const (
 	// CurrentElement special key for field name in composite rule sets.
 	// Use it if you want to apply rules to the current object element.
-	// You cannot apply rules on the root element, these rules will only
-	// apply if the rule set is used with composition.
 	CurrentElement = ""
 )
 
@@ -40,34 +38,34 @@ type ErrorResponse struct {
 	Query *Errors `json:"query,omitempty"`
 }
 
-// Options all the parameters required by `Validate()`.
+// Options all the parameters required by [Validate].
 //
-// Only `Data`, `Rules` and `Language` are mandatory. However, it is recommended
-// to provide values for all the options in case a `Validator` requires them to function.
+// Only [Options.Data], [Options.Rules] are mandatory. However, it is recommended
+// to provide values for all the options in case a [Validator] requires them to function.
 type Options struct {
-	// Context defaults to `context.Background()` if not provided.
+	// Context defaults to [context.Background] if not provided.
 	Context context.Context
 	Data    any
 	Rules   Ruler
 
-	// Now the time at which the validation started. If omitted, `time.Now()` is used instead.
-	// It is passed to each `Validator` via the validation `Context`.
+	// Now the time at which the validation started. If omitted, [time.Now] is used instead.
+	// It is passed to each [Validator] via the validation [Context].
 	Now time.Time
 
-	// Extra can be used to store any extra information. It is passed to each `Validator`
-	// via the validation `Context`.
+	// Extra can be used to store any extra information. It is passed to each [Validator]
+	// via the validation [Context].
 	//
 	// If omitted, an empty map is used instead.
 	//
 	// The keys must be comparable and should not be of type
 	// string or any other built-in type to avoid collisions.
-	// To avoid allocating when assigning to an `interface{}`, context keys often have
+	// To avoid allocating when assigning to `any`, context keys often have
 	// concrete type `struct{}`. Alternatively, exported context key variables' static
 	// type should be a pointer or interface.
 	Extra map[any]any
 
 	// Lang used for translating validation error messages.
-	// Defaults to `lang.Default`.
+	// Defaults to [lang.Default].
 	Lang *lang.Language
 
 	// ConvertSingleValueArrays set to true to convert fields that are expected
@@ -77,7 +75,7 @@ type Options struct {
 	// For example, if set to `false`:
 	//  field=A         --> map[string]any{"field": "A"}
 	//  field=A&field=B --> map[string]any{"field": []string{"A", "B"}}
-	// If set to `true` and `field` has the `Array` rule:
+	// If set to `true` and `field` has the [Array] rule:
 	//  field=A         --> map[string]any{"field": []string{"A"}}
 	//  field=A&field=B --> map[string]any{"field": []string{"A", "B"}}
 	ConvertSingleValueArrays bool
@@ -88,16 +86,16 @@ type addedValidationErrorConstraint interface {
 }
 
 // AddedValidationError a simple association path/message or path/*Errors
-// for use in `Context.AddValidationError` or `Context.AddValidationErrors`
+// for use in [Context.AddValidationError] or [Context.AddValidationErrors]
 type AddedValidationError[T addedValidationErrorConstraint] struct {
 	Path  *walk.Path
 	Error T
 }
 
-// Context is a structure unique per `Validator.Validate()` execution containing
+// Context is a structure unique per [Validator.Validate] execution containing
 // all the data required by a validator.
 type Context struct {
-	// Context is never nil. Defaults to `context.Background()`. Readonly.
+	// Context is never nil. Defaults to [context.Background]. Readonly.
 	Context context.Context
 	Data    any
 
@@ -147,8 +145,8 @@ func (c *Context) AddArrayElementValidationErrors(index ...int) {
 	c.arrayElementErrors = append(c.arrayElementErrors, index...)
 }
 
-// ArrayElementErrors returns the indexes of the child eelements to the field currently under validation
-// that were marked as invalid with `AddArrayElementValidationErrors`.
+// ArrayElementErrors returns the indexes of the child elements to the field currently under validation
+// that were marked as invalid with [Context.AddArrayElementValidationErrors].
 func (c *Context) ArrayElementErrors() []int {
 	return c.arrayElementErrors
 }
@@ -165,18 +163,18 @@ func (c *Context) AddValidationError(path *walk.Path, message string) {
 	})
 }
 
-// AddedValidationError returns the additional errors added with `AddValidationError`.
+// AddedValidationError returns the additional errors added with [Context.AddValidationError].
 func (c *Context) AddedValidationError() []AddedValidationError[string] {
 	return c.addedValidationErrors
 }
 
-// AddValidationErrors add a `*Errors` to be merged into the errors bag of the current
+// AddValidationErrors add a [*Errors] to be merged into the errors bag of the current
 // validation. The path is relative to the root element.
 //
 // This can be used when a validation rule uses nested validation needs to merge
 // the results into the higher-level validation errors.
 //
-// See `*validation.Errors.Merge` for more details.
+// See [Errors.Merge] for more details.
 func (c *Context) AddValidationErrors(path *walk.Path, errors *Errors) {
 	c.mergeErrors = append(c.mergeErrors, AddedValidationError[*Errors]{
 		Path:  path,
@@ -184,7 +182,7 @@ func (c *Context) AddValidationErrors(path *walk.Path, errors *Errors) {
 	})
 }
 
-// AddedValidationErrors returns the additional errors added with `AddValidationErrors`.
+// AddedValidationErrors returns the additional errors added with [Context.AddValidationErrors].
 func (c *Context) AddedValidationErrors() []AddedValidationError[*Errors] {
 	return c.mergeErrors
 }
@@ -193,7 +191,7 @@ func (c *Context) AddedValidationErrors() []AddedValidationError[*Errors] {
 // The path is relative to the root element. If you are compositing rule sets in your validation,
 // the path returned is NOT relative to the root of the current rule set.
 //
-// You can use this path to inject validation errors using AddValidationError and MergeValidationErrors.
+// You can use this path to inject validation errors using [Context.AddValidationError] and [Context.AddValidationErrors].
 func (c *Context) Path() *walk.Path {
 	return c.path
 }
@@ -213,14 +211,14 @@ type validator struct {
 	errors           []error
 }
 
-// Validate the given data using the given `Options`.
+// Validate the given data using the given [Options].
 // If all validation rules pass and no error occurred, the first returned value will be `nil`.
 //
 // The second returned value is a slice of error that occurred during validation. These
 // errors are not validation errors but error raised when a validator could not be executed correctly.
 // For example if a validator using the database generated a DB error.
 //
-// The `Options.Data` may be modified thanks to type rules.
+// The [Options.Data] may be modified thanks to type rules.
 func Validate(options *Options) (*Errors, []error) {
 	validator := &validator{
 		options:          options,
@@ -362,7 +360,7 @@ func (v *validator) validateField(fieldName string, field *Field, walkData any, 
 				continue
 			}
 
-			v.processAddedErrors(ctx, parentPath, c, validator)
+			v.processAddedErrors(ctx, parentPath, c, validator) // FIXME: added errors are dropped if the validator returns false
 
 			value = ctx.Value
 		}
@@ -485,7 +483,7 @@ func (v *validator) getMessage(ctx *Context, translatedFieldName string, validat
 	return v.options.Lang.Get(langEntry, v.processPlaceholders(ctx, translatedFieldName, validator)...)
 }
 
-// findTypeValidator find the expected type of a field for a given array dimension.
+// findTypeValidator find the expected type of a field.
 func (v *validator) findTypeValidator(validators []Validator) Validator {
 	for _, validator := range validators {
 		if validator.IsType() {
@@ -545,12 +543,13 @@ func appendPath(parentPath, childPath *walk.Path, index int) *walk.Path {
 // GetFieldType returns the non-technical type of the given "value" interface.
 // This is used by validation rules to know if the input data is a candidate
 // for validation or not and is especially useful for type-dependent rules.
-//   - "numeric" (`lang.FieldTypeNumeric`) if the value is an int, uint or a float
-//   - "string" (`lang.FieldTypeString`) if the value is a string
-//   - "array" (`lang.FieldTypeArray`) if the value is a slice
-//   - "file" (`lang.FieldTypeFile`) if the value is a slice of "fsutil.File"
-//   - "bool" (`lang.FieldTypeBool`) if the value is a bool
-//   - "unsupported" (`lang.FieldTypeUnsupported`) otherwise
+//   - "numeric" ([FieldTypeNumeric]) if the value is an int, uint or a float
+//   - "string" ([FieldTypeString]) if the value is a string
+//   - "object" ([FieldTypeObject]) if the value is an object (`map[string]any`)
+//   - "array" ([FieldTypeArray]) if the value is a slice
+//   - "file" ([FieldTypeFile]) if the value is a slice of [fsutil.File]
+//   - "bool" ([FieldTypeBool]) if the value is a bool
+//   - "unsupported" ([FieldTypeUnsupported]) otherwise
 func GetFieldType(value any) string {
 	return getFieldType(reflect.ValueOf(value))
 }

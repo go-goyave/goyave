@@ -63,7 +63,7 @@ func TestPanicStatusHandler(t *testing.T) {
 
 		assert.Equal(t, `{"error":"test error"}`, string(body))
 
-		// Error and stacktrace already printed by the recovery middleware or `response.Error`
+		// Error and stacktrace already printed by the recovery middleware or [Response.Error]
 		// (those are not executed in this test, thus leaving the log buffer empty)
 		assert.Empty(t, logBuffer.String())
 	})

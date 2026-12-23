@@ -5,7 +5,7 @@ package validation
 //   - "true" / "false"
 //   - "yes" / "no"
 //   - "on" / "off"
-//   - a number different from 0 is converetd to `true`, a number equals to 0 is converted to `false`
+//   - a number different from 0 is converted to `true`, a number equals to 0 is converted to `false`
 //
 // This rule converts the field to `bool` if it passes.
 type BoolValidator struct {
@@ -45,7 +45,7 @@ func (v *BoolValidator) IsType() bool { return true }
 //   - "true" / "false"
 //   - "yes" / "no"
 //   - "on" / "off"
-//   - a number different from 0 is converetd to `true`, a number equals to 0 is converted to `false`
+//   - a number different from 0 is converted to `true`, a number equals to 0 is converted to `false`
 //
 // This rule converts the field to `bool` if it passes.
 func Bool() *BoolValidator {

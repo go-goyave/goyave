@@ -31,7 +31,7 @@ func (v *UniqueValidator[T]) Name() string { return "unique" }
 // according to the provided function. The function should be a service method returning
 // true if no record match the given key.
 //
-// It is recommended to use a count query, or [database.Unique.Check].
+// It is recommended to use a count query, or [goyave.dev/goyave/v6/database/orm/gorm.Unique.Check].
 func Unique[T any](fn func(ctx context.Context, key T) (bool, error)) *UniqueValidator[T] {
 	return &UniqueValidator[T]{fn: fn}
 }
@@ -65,7 +65,7 @@ func (v *ExistsValidator[T]) Name() string { return "exists" }
 // to the provided function. The function should be a service method returning
 // true if a record matches the given key.
 //
-// It is recommended to use a count query, or [database.Exist.Check].
+// It is recommended to use a count query, or [goyave.dev/goyave/v6/database/orm/gorm.Exist.Check].
 func Exists[T any](fn func(ctx context.Context, key T) (bool, error)) *ExistsValidator[T] {
 	return &ExistsValidator[T]{fn: fn}
 }
@@ -108,7 +108,7 @@ func (v *ExistsArrayValidator[T]) Name() string { return "exists" }
 // each array element because this rule is designed to only execute a single SQL query instead of
 // as many as there are elements in the array.
 //
-// It is recommended to use a count query, or [database.Exist.CheckSlice].
+// It is recommended to use a count query, or [goyave.dev/goyave/v6/database/orm/gorm.Exist.CheckSlice].
 func ExistsArray[T any](fn func(ctx context.Context, keys []T) ([]int, error)) *ExistsArrayValidator[T] {
 	return &ExistsArrayValidator[T]{fn: fn}
 }
@@ -134,7 +134,7 @@ func (v *UniqueArrayValidator[T]) Name() string { return "unique" }
 // each array element because this rule is designed to only execute a single SQL query instead of
 // as many as there are elements in the array.
 //
-// It is recommended to use a count query, or [database.Unique.CheckSlice].
+// It is recommended to use a count query, or [goyave.dev/goyave/v6/database/orm/gorm.Unique.CheckSlice].
 func UniqueArray[T any](fn func(ctx context.Context, keys []T) ([]int, error)) *UniqueArrayValidator[T] {
 	return &UniqueArrayValidator[T]{fn: fn}
 }

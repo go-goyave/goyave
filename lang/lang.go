@@ -1,7 +1,7 @@
 package lang
 
 import (
-	"encoding/json"
+	"encoding/json/v2"
 	"maps"
 	"strings"
 
@@ -251,7 +251,7 @@ func readLangFile(fs fsutil.FS, path string, dest any) (err error) {
 		}
 	}()
 
-	err = json.NewDecoder(langFile).Decode(&dest)
+	err = json.UnmarshalRead(langFile, &dest)
 	if err != nil {
 		err = errwrap.Errorf("failed to load language file %s: %w", path, err)
 	}

@@ -45,7 +45,7 @@ var (
 
 // Handler responds to an HTTP request.
 //
-// The given `Response` and `Request` value should not
+// The given [Response] and [Request] value should not
 // be used outside of the context of an HTTP request. e.g.: passed to
 // a goroutine or used after the finalization step in the request lifecycle.
 type Handler func(response *Response, request *Request)
@@ -104,12 +104,12 @@ var _ routeMatcher = (*Router)(nil) // implements routeMatcher
 
 // NewRouter create a new root-level Router that is pre-configured with core
 // middleware (recovery and language), as well as status handlers
-// for all standard HTTP status codes.
+// for all standard HTTP status codes in the [400-511] range.
 //
 // You don't need to manually build your router using this function.
 // This method can however be useful for external tooling that build
 // routers without starting the HTTP server. Don't forget to call
-// `router.ClearRegexCache()` when you are done registering routes.
+// [Router.ClearRegexCache] when you are done registering routes.
 func NewRouter(server *Server) *Router {
 	router := &Router{
 		server:         server,
@@ -490,7 +490,7 @@ func (r *Router) Delete(uri string, handler Handler) *Route {
 	return r.registerRoute([]string{http.MethodDelete}, uri, handler)
 }
 
-// Options registers a new route wit the OPTIONS method.
+// Options registers a new route with the OPTIONS method.
 func (r *Router) Options(uri string, handler Handler) *Route {
 	return r.registerRoute([]string{http.MethodOptions}, uri, handler)
 }
@@ -503,7 +503,7 @@ func (r *Router) Options(uri string, handler Handler) *Route {
 // send the "index.html" file if it exists.
 //
 // As a precaution, all requests with a path containing a path segment in the form of ".", ".." are rejected with
-// `http.StatusNotFound`. This ensures clients cannot access files outside of the given filesystem base directory.
+// [http.StatusNotFound]. This ensures clients cannot access files outside of the given filesystem base directory.
 // Paths containing  "\" or "//" are also rejected.
 func (r *Router) Static(fs fs.StatFS, uri string, download bool) *Route {
 	return r.registerRoute([]string{http.MethodGet}, uri+"{resource:.*}", staticHandler(fs, download))
@@ -556,6 +556,8 @@ func (r *Router) WriteTimeout(d time.Duration) *Router {
 // read of the body. Reading the headers is limited by the global [config.Server.ReadHeaderTimeoutMs].
 //
 // A zero or negative value is treated as "no timeout".
+//
+// This setting has no effect on requests without a body.
 func (r *Router) ReadTimeout(d time.Duration) *Router {
 	r.SetMeta(metaReadTimeout{}, d)
 	return r

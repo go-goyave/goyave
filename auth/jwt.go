@@ -18,14 +18,10 @@ import (
 
 // TODO feature support for golang-jwt/jwt/v5 + more flexibility (more signing methods, don't assume HS256 would be the default everywhere, OIDC discovery, OAuth compatibility or overkill?)
 // Basic OAuth compatibility would make the JWTController better. Currently it's very basic.
+// https://github.com/go-goyave/goyave/issues/255#issuecomment-3526990125
 
-const (
-	// JWTServiceName identifier for the `JWTService`.
-	JWTServiceName = "goyave.jwt"
-)
-
-// ExtraJWTClaims when using the built-in `JWTAuthenticator`, this
-// key can be used to retrieve the JWT claims in the request's `Extra`.
+// ExtraJWTClaims when using the built-in [JWTAuthenticator], this
+// key can be used to retrieve the JWT claims in the [goyave.Request.Extra].
 type ExtraJWTClaims struct{}
 
 // JWTConfig settings for token generation.
@@ -75,15 +71,13 @@ func (KeyPairConfig) RuleSet() validation.RuleSet {
 }
 
 // JWTService providing signature keys cache and JWT generation.
-//
-// This service is identified by `auth.JWTServiceName`.
 type JWTService struct {
 	fs     fs.FS
 	config *JWTConfig
 	cache  sync.Map
 }
 
-// NewJWTService create a new `JWTService` with the given config and file system.
+// NewJWTService create a new [JWTService] with the given config and file system.
 // The file system is used to get the signing keys.
 func NewJWTService(config *JWTConfig, fs fs.FS) *JWTService {
 	return &JWTService{
@@ -94,14 +88,14 @@ func NewJWTService(config *JWTConfig, fs fs.FS) *JWTService {
 
 // GenerateToken generate a new JWT.
 // The token is created using the HMAC SHA256 method and signed using
-// the `Secret` config entry.
+// the [JWTConfig.Secret] config entry.
 // The token is set to expire in the amount of seconds defined by
-// the `Expiry` config entry.
+// the [JWTConfig.Expiry] config entry.
 //
 // The generated token will contain the following claims:
-//   - `sub`: has the value of the `id` parameter
+//   - `sub`: has the value of the `username` parameter
 //   - `nbf`: "Not before", the current timestamp is used
-//   - `exp`: "Expiry", the current timestamp plus the `Expiry` config entry.
+//   - `exp`: "Expiry", the current timestamp plus the [JWTConfig.Expiry] config entry.
 func (s *JWTService) GenerateToken(username any) (string, error) {
 	return s.GenerateTokenWithClaims(jwt.MapClaims{"sub": username}, jwt.SigningMethodHS256)
 }
@@ -112,7 +106,7 @@ func (s *JWTService) GenerateToken(username any) (string, error) {
 //
 // The generated token will also contain the following claims:
 //   - `nbf`: "Not before", the current timestamp is used
-//   - `exp`: "Expiry", the current timestamp plus the `Expiry` config entry.
+//   - `exp`: "Expiry", the current timestamp plus the [JWTConfig.Expiry] config entry.
 //
 // `nbf` and `exp` can be overridden if they are set in the `claims` parameter.
 func (s *JWTService) GenerateTokenWithClaims(claims jwt.MapClaims, signingMethod jwt.SigningMethod) (string, error) {
@@ -184,13 +178,13 @@ func (s *JWTService) GetPublicKey(signingMethod jwt.SigningMethod) (any, error) 
 		if err != nil {
 			return nil, errwrap.New(err)
 		}
-		return jwt.ParseRSAPublicKeyFromPEM(key)
+		return jwt.ParseRSAPublicKeyFromPEM(key) // FIXME malformed key returns unwrapped error
 	case *jwt.SigningMethodECDSA:
 		key, err := s.getKey(s.config.ECDSA.Public)
 		if err != nil {
 			return nil, errwrap.New(err)
 		}
-		return jwt.ParseECPublicKeyFromPEM(key)
+		return jwt.ParseECPublicKeyFromPEM(key) // FIXME malformed key returns unwrapped error
 	case *jwt.SigningMethodHMAC:
 		return []byte(s.config.Secret), nil
 	default:
@@ -246,7 +240,7 @@ type JWTAuthenticator[T any] struct {
 
 	// Optional defines if the authenticator allows requests that
 	// don't provide credentials. Handlers should therefore check
-	// if `request.User` is not `nil` before accessing it.
+	// if [goyave.Request.User] is not `nil` before accessing it.
 	Optional bool
 }
 
@@ -265,7 +259,7 @@ func NewJWTAuthenticator[T any](jwtService *JWTService, userService UserService[
 // found in the given request and returns it.
 // If no user can be authenticated, returns an error.
 //
-// If the token is valid and has claims, those claims will be added to `request.Extra` with the key "jwt_claims".
+// If the token is valid and has claims, those claims will be added to [goyave.Request.Extra] with the key [ExtraJWTClaims].
 func (a *JWTAuthenticator[T]) Authenticate(request *goyave.Request) (*T, error) {
 	tokenString, ok := request.BearerToken()
 	if tokenString == "" || !ok {

@@ -10,7 +10,7 @@ import (
 // dependency to the database layer.
 //
 // Sessions should be constituted of a root session created with a "New"-type constructor and allow
-// the creation of child sessions with `Begin()` and `Transaction()`. Nested transactions should be supported
+// the creation of child sessions with [Session.Begin] and [Session.Transaction]. Nested transactions should be supported
 // as well.
 type Session interface {
 	// Begin returns a new session with the given context and a started transaction.
@@ -19,7 +19,7 @@ type Session interface {
 	Begin(ctx context.Context) (Session, error)
 
 	// Transaction executes a transaction. If the given function returns an error, the transaction
-	// is rolled back. Otherwise it is automatically committed before `Transaction()` returns.
+	// is rolled back. Otherwise it is automatically committed before [Session.Transaction] returns.
 	// The underlying transaction mechanism is injected into the context as a value.
 	Transaction(ctx context.Context, f func(context.Context) error) error
 
@@ -29,8 +29,8 @@ type Session interface {
 	// Commit the changes in the transaction. This action is final.
 	Commit() error
 
-	// Context returns the session's context. If it's the root session, `context.Background()` is returned.
-	// If it's a child session started with `Begin()`, then the context will contain the associated
+	// Context returns the session's context. If it's the root session, [context.Background] is returned.
+	// If it's a child session started with [Session.Begin], then the context will contain the associated
 	// transaction mechanism as a value.
 	Context() context.Context
 }

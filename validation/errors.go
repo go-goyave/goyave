@@ -8,10 +8,10 @@ import (
 )
 
 // Errors structure representing the errors associated with an element.
-// If the element is an object (`map[string]any`), `Fields` represents the
-// errors associated with this object's fields. The key is the name of the field. `Fields` may be `nil`.
-// If the element is a slice, `Elements` represents the errors associated with each element
-// of the array. See `ArrayErrors` for more details.
+// If the element is an object (`map[string]any`), [Errors.Fields] represents the
+// errors associated with this object's fields. The key is the name of the field. [Errors.Fields] may be `nil`.
+// If the element is a slice, [Errors.Elements] represents the errors associated with each element
+// of the array. See [ArrayErrors] for more details.
 type Errors struct {
 	Fields   FieldsErrors `json:"fields,omitempty"`
 	Elements ArrayErrors  `json:"elements,omitempty"`
@@ -28,14 +28,14 @@ type FieldsErrors map[string]*Errors
 type ArrayErrors map[int]*Errors
 
 // Add an error message to the element identified by the given path.
-// If a step in the path of type `PathTypeArray` doesn't provide an index,
+// If a step in the path of type [walk.PathTypeArray] doesn't provide an index,
 // -1 will be used to indicate that the element doesn't exist.
 // Creates all missing elements in the path.
 //
-// Note that the walking behavior is slightly different from `walk.Path.Walk`:
-// if the first step in the path is of type `walk.PathTypeObject`, it will be
+// Note that the walking behavior is slightly different from [walk.Path.Walk]:
+// if the first step in the path is of type [walk.PathTypeObject], it will be
 // considered as the root element and skipped. This allows this implementation
-// to know the root element is an object and create the `FieldsErrors` accordingly.
+// to know the root element is an object and create the [FieldsErrors] accordingly.
 func (e *Errors) Add(path *walk.Path, message string) {
 	switch path.Type {
 	case walk.PathTypeElement:
@@ -64,7 +64,7 @@ func (e *Errors) Add(path *walk.Path, message string) {
 //
 // Missing path segments will be added automatically.
 // Elements from the given errors are NOT cloned. Therefore there can
-// be side-effects if you modify them after the call of `Merge`.
+// be side-effects if you modify them after the call of [Errors.Merge].
 func (e *Errors) Merge(path *walk.Path, errors *Errors) {
 	switch path.Type {
 	case walk.PathTypeElement:

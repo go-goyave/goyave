@@ -3,7 +3,7 @@ package typeutil
 import (
 	"database/sql"
 	"database/sql/driver"
-	"encoding/json"
+	"encoding/json/v2"
 	"fmt"
 	"strconv"
 	"testing"

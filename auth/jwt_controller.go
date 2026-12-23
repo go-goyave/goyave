@@ -13,7 +13,7 @@ import (
 	"goyave.dev/goyave/v6/validation"
 )
 
-// TokenFunc is the function used by JWTController to generate tokens
+// TokenFunc is the function used by [JWTController] to generate tokens
 // during login process.
 type TokenFunc[T any] func(request *goyave.Request, user *T) (string, error)
 
@@ -27,21 +27,21 @@ type JWTController[T any] struct { // TODO refresh token
 	UserService UserService[T]
 
 	// SigningMethod used to generate the token using the default
-	// TokenFunc. By default, uses `jwt.SigningMethodHS256`.
+	// TokenFunc. By default, uses [jwt.SigningMethodHS256].
 	SigningMethod jwt.SigningMethod
 
 	// The function generating the token on a successful authentication.
-	// Defaults to a JWT signed with HS256 and containing the username as the
-	// "sub" claim.
+	// Defaults to a JWT signed with [jwt.SigningMethodHS256] and containing
+	// the username as the "sub" claim.
 	TokenFunc TokenFunc[T]
 
 	// UsernameRequestField the name of the request's body field
 	// used as username in the authentication process.
-	// Defaults to "username"
+	// Defaults to "username".
 	UsernameRequestField string
 	// PasswordRequestField the name of the request's body field
 	// used as password in the authentication process.
-	// Defaults to "password"
+	// Defaults to "password".
 	PasswordRequestField string
 	// PasswordField the name of T's struct field that holds the user's hashed password.
 	// It will be used to compare the password hash with the user input.

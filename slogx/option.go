@@ -35,7 +35,7 @@ func WithOpenTelemetryProvider(provider log.LoggerProvider) Option {
 }
 
 // WithOpenTelemetryOptions sets the [*otelslog.Handler] options.
-// Does nothing if OpenTelemetry logs are disabled. See [WithOpenTelemetry].
+// Does nothing if OpenTelemetry logs are disabled. See [WithOpenTelemetryProvider].
 func WithOpenTelemetryOptions(opts ...otelslog.Option) Option {
 	return func(o *options) {
 		o.otelOptions = opts

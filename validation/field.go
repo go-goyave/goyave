@@ -56,7 +56,7 @@ func newField(path string, validators []Validator, prefixDepth uint) *Field {
 //
 // The given `parentPath` corresponds to the path to the parent array
 // if the parent is an array, otherwise `nil`. If `nil`, returns the unmodified
-// path from the `walk.Context`.
+// path from the [walk.Context].
 func (f *Field) getErrorPath(parentPath *walk.Path, c *walk.Context) *walk.Path {
 	if parentPath != nil {
 		clone := parentPath.Clone()

@@ -72,6 +72,8 @@ func (s Session) nestedBegin(db *gorm.DB) (session.Session, error) {
 // Rollback the changes in the transaction. This action is final.
 //
 // If the session is nested, rolls back to the session's savepoint.
+// If [gorm.Config.DisableNestedTransaction] is `true`, this method
+// does nothing in nested sessions.
 func (s Session) Rollback() error {
 	if s.savepoint != "" {
 		if s.db.DisableNestedTransaction {
@@ -93,7 +95,7 @@ func (s Session) Commit() error {
 }
 
 // Context returns the session's context. If it's the root session, [context.Background]
-// is returned. If it's a child session started with [session.Begin], then the context will contain
+// is returned. If it's a child session started with [Session.Begin], then the context will contain
 // the associated GORM DB and can be used in combination with [DB].
 func (s Session) Context() context.Context {
 	return s.ctx
@@ -105,7 +107,7 @@ type dbKey struct{}
 // Transaction executes a transaction. If the given function returns an error, the transaction
 // is rolled back. Otherwise it is automatically committed before [Session.Transaction] returns.
 //
-// The GORM DB associated with this session is injected into the context as a value so [DB].
+// The GORM DB associated with this session is injected into the context as a value so [DB]
 // can be used to retrieve it.
 func (s Session) Transaction(ctx context.Context, f func(context.Context) error) error {
 	tx := DB(ctx, s.db).WithContext(ctx)

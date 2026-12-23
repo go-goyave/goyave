@@ -104,7 +104,7 @@ func TestLoad(t *testing.T) {
 		t.Setenv("TEST_VAR_4", "6")
 		t.Setenv("TEST_VAR_5", "7")
 		t.Setenv("NUMBER", "5")
-		cfg, err := Load[CustomConfig](t.Context(), FromBytes(embedCfgJSON, UnsmarshalJSON()))
+		cfg, err := Load[CustomConfig](t.Context(), FromBytes(embedCfgJSON, UnmarshalJSON()))
 		require.NoError(t, err)
 
 		want := &CustomConfig{
@@ -156,7 +156,7 @@ func TestLoad(t *testing.T) {
 				"Number": "${TEST_VAR}"
 			}	
 		}`
-		src := FromBytes([]byte(cfgJSON), UnsmarshalJSON())
+		src := FromBytes([]byte(cfgJSON), UnmarshalJSON())
 
 		cfg, err := Load[CustomConfig](t.Context(), src)
 		assert.Nil(t, cfg)
@@ -197,10 +197,10 @@ func TestLoad(t *testing.T) {
 		cfg3 := `{"CustomSection": {"Number": 2}}`
 		cfg4 := `{"CustomConnections": [{"Driver": "postgres"}]}` // The first CustomConnections element will be merged
 
-		src1 := FromBytes([]byte(cfg1), UnsmarshalJSON())
-		src2 := FromBytes([]byte(cfg2), UnsmarshalJSON())
-		src3 := FromBytes([]byte(cfg3), UnsmarshalJSON())
-		src4 := FromBytes([]byte(cfg4), UnsmarshalJSON())
+		src1 := FromBytes([]byte(cfg1), UnmarshalJSON())
+		src2 := FromBytes([]byte(cfg2), UnmarshalJSON())
+		src3 := FromBytes([]byte(cfg3), UnmarshalJSON())
+		src4 := FromBytes([]byte(cfg4), UnmarshalJSON())
 		cfg, err := Load[CustomConfig](t.Context(), src1, src2, src3, src4)
 		require.NoError(t, err)
 

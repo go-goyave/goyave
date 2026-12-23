@@ -18,7 +18,7 @@ const defaultRealm = "Authorization required"
 
 // Authenticator is an object in charge of authenticating a client.
 //
-// The generic type should be a DTO and not be a pointer. The `request.User`
+// The generic type should be a DTO and not be a pointer. The [goyave.Request.User]
 // will use this type on successful authentication.
 type Authenticator[T any] interface {
 	// Authenticate fetch the user corresponding to the credentials
@@ -33,8 +33,8 @@ type Authenticator[T any] interface {
 	Authenticate(request *goyave.Request) (*T, error)
 }
 
-// SchemeAuthenticator let Authenticators indicate their scheme for use in the WWW-Authenticate
-// header returned when authentication fails.
+// SchemeAuthenticator let [Authenticator] implementations indicate their scheme
+// for use in the WWW-Authenticate header returned when authentication fails.
 // The header is not returned if the authenticator doesn't implement this interface.
 type SchemeAuthenticator interface {
 	// Scheme returns the authenticator's scheme.
@@ -47,15 +47,14 @@ type SchemeAuthenticator interface {
 //
 // A username is actually any identifier (an ID, a email, a name, etc). It is the responsibility
 // of the service implementation to check the type of the "username" and either convert it or
-// return an error simulating a non-existing record ([goyave.NotFound]).
+// return an error simulating a non-existing record ([goyave.NotFoundError]).
 //
-// If the record could not be found, the error returned should be of type [goyave.NotFound].
+// If the record could not be found, the error returned should be of type [goyave.NotFoundError].
 type UserService[T any] interface {
 	FindByUsername(ctx context.Context, username any) (*T, error) // TODO think again about this interface so username can be a generic type and rename FindBySubject or something. Also should be GetBy because there's only one record
 }
 
-// Unauthorizer can be implemented by Authenticators to define custom behavior
-// when authentication fails.
+// Unauthorizer can be implemented by authenticators to define custom behavior when authentication fails.
 type Unauthorizer interface {
 	OnUnauthorized(response *goyave.Response, request *goyave.Request, err goyave.ClientError)
 }
@@ -71,8 +70,10 @@ type Handler[T any] struct {
 
 	// Realm describes the protected area. It is returned in the
 	// `WWW-Authenticate` header on authentication failure if the
-	// Authenticator implements `SchemeAuthenticator`.
-	// If empty, "Authorization Required" will be used by default.
+	// Authenticator implements [SchemeAuthenticator].
+	//
+	// "Authorization Required" is used by default when creating the
+	// middleware with [Middleware].
 	Realm string
 }
 
@@ -110,7 +111,7 @@ func (m *Handler[T]) Handle(next goyave.Handler) goyave.Handler {
 				unauthorizer.OnUnauthorized(response, request, clientErr)
 				return
 			}
-			response.Error(clientErr) // Let the response handle the ClientError.
+			response.Error(clientErr) // Let the response handle the [goyave.ClientError].
 			return
 		}
 		request.User = user
@@ -131,15 +132,15 @@ func (m *Handler[T]) getAuthenticateHeader() string {
 // authenticator and set the [goyave.Request.User] according to the generic type `T`, which
 // should be a DTO.
 //
-// This middleware should be used as a global middleware, and all routes (ou routers)
-// that require authentication should have the meta `MetaAuth` set to `true`.
+// This middleware should be used as a global middleware, and all routes (or routers)
+// that require authentication should have the meta [MetaAuth] set to `true`.
 // If the matched route or any of its parent doesn't have this meta or if it's not equal to
 // `true`, the authentication is skipped.
 func Middleware[T any](authenticator Authenticator[T]) *Handler[T] {
 	return MiddlewareWithRealm(authenticator, defaultRealm)
 }
 
-// MiddlewareWithRealm is the same as `Middleware` but with a custom realm description.
+// MiddlewareWithRealm is the same as [Middleware] but with a custom realm description.
 // The realm describes the protected area and is returned in the `WWW-Authenticate` header
 // when the authentication fails.
 // Note that the `WWW-Authenticate` header is NOT added to the response if the authenticator
@@ -155,16 +156,16 @@ func MiddlewareWithRealm[T any](authenticator Authenticator[T], realm string) *H
 type userCtxKey struct{}
 
 // ContextWithUser inject the given user as a context value. The user
-// can be retrieved from the returned context using `UserFromContext`.
+// can be retrieved from the returned context using [UserFromContext].
 func ContextWithUser(ctx context.Context, user any) context.Context {
 	return context.WithValue(ctx, userCtxKey{}, user)
 }
 
 // UserFromContext return the authenticated user stored in the given context or nil.
-// The type T should be identical to the type used in your Authenticator. If the user
-// stored in the context isn't of type `*T`, nil is returned.
+// The type T should be identical to the type used in your [Authenticator]. If the user
+// stored in the context isn't of type `T`, a zero-value is returned.
 //
-//	user := UserFromContext[dto.InternalUser](ctx)
+//	user := UserFromContext[*dto.InternalUser](ctx)
 func UserFromContext[T any](ctx context.Context) T {
 	if u, ok := ctx.Value(userCtxKey{}).(T); ok {
 		return u

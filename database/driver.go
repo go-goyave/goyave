@@ -23,7 +23,7 @@ type Driver interface {
 	Driver() driver.Driver
 	// DSN generate a connection string from the provided configuration.
 	DSN(cfg DSNConfig) string
-	// Attributes return the OpenTelemtry attributes the tracer/meters will be initialized with.
+	// Attributes return the OpenTelemetry attributes the tracer/meters will be initialized with.
 	// It MUST include the "db.system.name" attribute.
 	Attributes() []attribute.KeyValue
 }

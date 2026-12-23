@@ -95,7 +95,7 @@ var contentTypeByExtension = map[string]string{
 
 // AddExtensionType set the MIME type associated with the given extension.
 // The extension should begin with a dot (e.g.: ".html").
-// The mimeType should not include the charset parameter nd be written in lowercase.
+// The mimeType should not include the charset parameter and be written in lowercase.
 //
 // Passing an extension that is already registered overrides the previous value.
 //
@@ -116,8 +116,8 @@ func AddExtensionType(ext, mimeType string) error {
 }
 
 // GetMIMEType get the mime type and size of the given file.
-// This function opens the file, stats it and calls `fsutil.DetectContentType`.
-// If the file is empty (size of 0), the content-type will be detected using `fsutil.DetectContentTypeByExtension`.
+// This function opens the file, stats it and calls [DetectContentType].
+// If the file is empty (size of 0), the content-type will be detected using [DetectContentTypeByExtension].
 // If a specific MIME type cannot be determined, returns "application/octet-stream" as a fallback.
 func GetMIMEType(filesystem fs.FS, file string) (contentType string, size int64, err error) {
 	var f fs.File
@@ -155,18 +155,18 @@ func GetMIMEType(filesystem fs.FS, file string) (contentType string, size int64,
 	return
 }
 
-// DetectContentType by sniffing the first 512 bytes of the given reader using `http.DetectContentType`.
+// DetectContentType by sniffing the first 512 bytes of the given reader using [http.DetectContentType].
 //
 // If the detected content type is `"application/octet-stream"` or `"text/plain"`, this function will attempt to
-// find a more precise one using `fsutil.DetectContentTypeByExtension`, unless `fileName` is empty.
+// find a more precise one using [DetectContentTypeByExtension], unless `fileName` is empty.
 // If the detected content type is `"text/xml"` or `"application/xml"`, this function promotes it to
 // `"image/svg+xml"` only if the content signature indicates SVG.
 // The header parameter is retained (e.g: `charset=utf-8`).
 //
 // If there is no error, this function always returns a valid MIME type. If it cannot determine a more specific one,
-// it returns `"application/octet-stream"`.
+// it returns `"application/octet-stream"` or `"text/plain; charset=utf-8"`.
 //
-// If the given reader implements `io.Seeker`, the reader's offset is reset to the start.
+// If the given reader implements [io.Seeker], the reader's offset is reset to the start.
 func DetectContentType(r io.Reader, fileName string) (string, error) {
 	buffer := make([]byte, 512)
 	n, err := r.Read(buffer)
@@ -238,13 +238,13 @@ func detectContentTypeByExtension(fileName, contentType string) string {
 }
 
 // DetectContentTypeByExtension returns a MIME type associated with the extension (suffix) of the given file name.
-// Note that this function should be used as a fallback if sniffing using `fsutil.DetectContentType`
+// Note that this function should be used as a fallback if sniffing using [DetectContentType]
 // isn't possible due to:
 //   - the file being empty (size of 0)
-//   - the file requiring to be read after the sniffing but its reader doesn't implement `io.Seeker` for rewinding.
+//   - the file requiring to be read after the sniffing but its reader doesn't implement [io.Seeker] for rewinding.
 //
 // The local database covers the most common MIME types.
-// If the extension is not known to the `fsutil` package, returns `"application/octet-stream"`.
+// If the extension is not known to this package, returns `"application/octet-stream"`.
 func DetectContentTypeByExtension(fileName string) string {
 	return detectContentTypeByExtension(fileName, "application/octet-stream")
 }
@@ -281,7 +281,7 @@ func timestampFileName(name string) string {
 }
 
 // An FS provides access to a hierarchical file system
-// and implements `io/fs`'s `FS`, `ReadDirFS` and `StatFS` interfaces.
+// and implements [io/fs.FS], [io/fs.ReadDirFS] and [io/fs.StatFS] interfaces.
 type FS interface {
 	fs.ReadDirFS
 	fs.StatFS
@@ -309,7 +309,7 @@ type MkdirFS interface {
 
 	// Mkdir creates a new directory with the specified name and permission
 	// bits (before umask).
-	// If there is an error, it will be of type `*PathError`.
+	// If there is an error, it will be of type [*fs.PathError].
 	Mkdir(path string, perm fs.FileMode) error
 }
 
@@ -319,26 +319,26 @@ type WritableFS interface {
 	// (`O_RDONLY` etc.). If the file does not exist, and the `O_CREATE` flag
 	// is passed, it is created with mode perm (before umask). If successful,
 	// methods on the returned file can be used for I/O.
-	// If there is an error, it will be of type `*PathError`.
+	// If there is an error, it will be of type [*fs.PathError].
 	OpenFile(path string, flag int, perm fs.FileMode) (io.ReadWriteCloser, error)
 }
 
 // A RemoveFS is a file system with a `Remove()` and a `RemoveAll()` methods.
 type RemoveFS interface {
 	// Remove removes the named file or (empty) directory.
-	// If there is an error, it will be of type `*PathError`.
+	// If there is an error, it will be of type [*fs.PathError].
 	Remove(path string) error
 
 	// RemoveAll removes path and any children it contains.
 	// It removes everything it can but returns the first error
 	// it encounters. If the path does not exist, `RemoveAll`
 	// returns `nil` (no error).
-	// If there is an error, it will be of type `*PathError`.
+	// If there is an error, it will be of type [*fs.PathError].
 	RemoveAll(path string) error
 }
 
-// Embed is an extension of aimed at improving `embed.FS` by
-// implementing `fs.StatFS` and a `Sub()` function.
+// Embed is an extension aimed at improving [embed.FS] by
+// implementing [io/fs.StatFS] and a `Sub()` function.
 type Embed struct {
 	FS fs.ReadDirFS
 }
@@ -395,7 +395,7 @@ func (e Embed) Stat(name string) (fileinfo fs.FileInfo, err error) {
 }
 
 // Sub returns an Embed FS corresponding to the subtree rooted at dir.
-// Returns and error if the underlying sub FS doesn't implement `fs.ReadDirFS`.
+// Returns an error if the underlying sub FS doesn't implement [io/fs.ReadDirFS].
 func (e Embed) Sub(dir string) (Embed, error) {
 	sub, err := fs.Sub(e.FS, dir)
 	if err != nil {

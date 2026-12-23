@@ -19,7 +19,7 @@
     - GOYAVE_ENV renamed to ENV. Only effective when using the default source.
 - slog:
   - package renamed to slogx to avoid package name collisions with std and dependency confusion (x for extension)
-  - global default logger. The default handler is json if the ENV variable is equal to "prod" or "production" (case-insensitive), else it's dev mode.
+  - global default logger. The default handler is in dev mode if the ENV variable is empty, equal to "local" or "localhost" (case-insensitive), else it's using the JSON handler.
   - context integration. The logger is now stored and distributed through the context. The logger is added to the server's base context.
   - A context is now attached to a logger. This context is used by default for log operations that don't specify a context (`Info`, `Warn`, etc...).
   - Added missing WithGroup method.
@@ -140,9 +140,11 @@
 - language:
   - Language name and variant matching is now case-insensitive.
   - The first variant language loaded is also registered without it's subtag. For example, if you load "fr-FR", it will also be registered as "fr". This allows `DetectLanguage` to return a deterministic preferred language variant when no variant is provided.
+- Comprehensive docs pass. Use doc links everywhere instead of backticks, filled gaps and fixed misleading comments.
+- All components that were importing encoding/json now import encoding/json/v2
 
 TODO docs pass with links
-TODO cleanup resources directory
+TODO go over all TODOs/FIXMEs
 TODO document how to use database.New with sqlmock (NewWithConn)
 TODO deprecation notices for v5.
 TODO update copier lib

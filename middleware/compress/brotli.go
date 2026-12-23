@@ -22,7 +22,7 @@ func (w *Brotli) Encoding() string {
 	return "br"
 }
 
-// NewWriter returns a new `brotli.Writer` using the
+// NewWriter returns a new [brotli.Writer] using the
 // Compression Quality and LGWin provided in the Brotli encoder
 func (w *Brotli) NewWriter(wr io.Writer) io.WriteCloser {
 	if w.Quality < brotli.BestSpeed || w.Quality > brotli.BestCompression {

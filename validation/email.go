@@ -3,7 +3,7 @@ package validation
 import "net/mail"
 
 // EmailValidator the field under validation must be a string that can be parsed
-// using Go's standard `mail.ParseAddress` function.
+// using Go's standard [mail.ParseAddress] function.
 //
 // The email address format is defined by RFC 5322. For example:
 //   - Barry Gibbs <bg@example.com>
@@ -12,7 +12,8 @@ import "net/mail"
 // This validator is not enough in itself to properly validate an email address.
 // The only way to ensure an email address is valid is by sending a confirmation email.
 //
-// On successful validation, converts the value to `string`.
+// On successful validation, converts the value to [string].
+// Only the address is kept, the display name is discarded.
 type EmailValidator struct {
 	BaseValidator
 }
@@ -44,7 +45,7 @@ func (v *EmailValidator) IsType() bool {
 func (v *EmailValidator) Name() string { return "email" }
 
 // Email the field under validation must be a string that can be parsed using Go's standard
-// `mail.ParseAddress` function.
+// [mail.ParseAddress] function.
 //
 // The email address format is defined by RFC 5322. For example:
 //   - Barry Gibbs <bg@example.com>
@@ -53,7 +54,8 @@ func (v *EmailValidator) Name() string { return "email" }
 // This validator is not enough in itself to properly validate an email address.
 // The only way to ensure an email address is valid is by sending a confirmation email.
 //
-// On successful validation, converts the value to `string`.
+// On successful validation, converts the value to [string].
+// Only the address is kept, the display name is discarded.
 func Email() *EmailValidator {
 	return &EmailValidator{}
 }

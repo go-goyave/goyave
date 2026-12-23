@@ -34,7 +34,7 @@ func validateSize(value any, v func(size int) bool) bool {
 //   - Strings must have a length of n characters (calculated based on the number of grapheme clusters)
 //   - Arrays must have n elements
 //   - Objects must have n keys
-//   - Files must weight n KiB (for multi-files, all files must match this criteria). The number of KiB is rounded up (ceil).
+//   - Files must weigh n KiB (for multi-files, all files must match this criteria). The number of KiB is rounded up (ceil).
 type SizeValidator struct {
 	BaseValidator
 	Size int
@@ -64,7 +64,7 @@ func (v *SizeValidator) MessagePlaceholders(_ *Context) []string {
 //   - Strings must have a length of n characters (calculated based on the number of grapheme clusters)
 //   - Arrays must have n elements
 //   - Objects must have n keys
-//   - Files must weight n KiB (for multi-files, all files must match this criteria). The number of KiB is rounded up (ceil).
+//   - Files must weigh n KiB (for multi-files, all files must match this criteria). The number of KiB is rounded up (ceil).
 func Size(size int) *SizeValidator {
 	return &SizeValidator{Size: size}
 }

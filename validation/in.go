@@ -44,15 +44,14 @@ func In[T comparable](values []T) *InValidator[T] {
 
 //------------------------------
 
-// NotInValidator validates the field undervalidation must not be a one of the given values.
+// NotInValidator validates the field under validation must not be a one of the given values.
 type NotInValidator[T comparable] struct {
 	BaseValidator
 	Values []T
 }
 
 // Validate checks the field under validation satisfies this validator's criteria.
-// Always return false if the validated value is not of type `T`or the matched arrays
-// are not of type `[]T`.
+// Always return false if the validated value is not of type `T`.
 func (v *NotInValidator[T]) Validate(ctx *Context) bool {
 	val, ok := ctx.Value.(T)
 	if !ok {

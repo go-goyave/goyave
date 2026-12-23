@@ -2,7 +2,7 @@ package validation
 
 // NullableValidator is a special validator indicating the `nil` values
 // are accepted. If this field under validation is not
-// nullable (is not validated by a `NullableValidator`) and its value is
+// nullable (is not validated by a [NullableValidator]) and its value is
 // `nil`, it will be removed from the input data.
 type NullableValidator struct{ BaseValidator }
 

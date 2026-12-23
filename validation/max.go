@@ -9,7 +9,7 @@ import (
 //   - Strings must have a length of at most n characters (calculated based on the number of grapheme clusters)
 //   - Arrays must have at most n elements
 //   - Objects must have at most n keys
-//   - Files must weight at most n KiB (for multi-files, all files must match this criteria). The number of KiB of each file is rounded up (ceil).
+//   - Files must weigh at most n KiB (for multi-files, all files must match this criteria). The number of KiB of each file is rounded up (ceil).
 type MaxValidator struct {
 	BaseValidator
 	Max float64
@@ -47,7 +47,7 @@ func (v *MaxValidator) MessagePlaceholders(_ *Context) []string {
 //   - Strings must have a length of at most n characters (calculated based on the number of grapheme clusters)
 //   - Arrays must have at most n elements
 //   - Objects must have at most n keys
-//   - Files must weight at most n KiB (for multi-files, all files must match this criteria). The number of KiB of each file is rounded up (ceil).
+//   - Files must weigh at most n KiB (for multi-files, all files must match this criteria). The number of KiB of each file is rounded up (ceil).
 func Max(max float64) *MaxValidator {
 	return &MaxValidator{Max: max}
 }

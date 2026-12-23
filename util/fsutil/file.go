@@ -1,7 +1,7 @@
 package fsutil
 
 import (
-	"encoding/json"
+	"encoding/json/v2"
 	"io"
 	"mime/multipart"
 	"os"
@@ -13,8 +13,8 @@ import (
 	"goyave.dev/goyave/v6/util/errwrap"
 )
 
-// marshalCache temporarily stores files' `*multipart.FileHeader`. This type
-// cannot be marshaled, making the use of `fsutil.file` inconvenient with DTO conversion.
+// marshalCache temporarily stores files' [*multipart.FileHeader]. This type
+// cannot be marshaled, making the use of [File] inconvenient with DTO conversion.
 // The key should a be unique ID. The key is removed from the map.
 // To avoid infinite growth of this cache, leading to potential memory problems, this map
 // is reset every time its length goes back to 0.
@@ -23,13 +23,13 @@ var cacheMu sync.RWMutex
 
 // File represents a file received from client.
 //
-// File implements `json.Marshaler` and `json.Unmarshaler` to be able
-// to be used in DTO conversion (`typeutil.Convert()`). This works with a global
-// concurrency-safe map that acts as a cache for the `*multipart.FileHeader`.
+// File implements [json.Marshaler] and [json.Unmarshaler] to be able
+// to be used in DTO conversion ([goyave.dev/goyave/v6/util/typeutil.Convert]). This works with a global
+// concurrency-safe map that acts as a cache for the [*multipart.FileHeader].
 // When marshaling, a UUID v1 is generated and used as a key. This UUID is the actual value
-// used when marhsaling the `Header` field. When unmarshaling, the `*multipart.FileHeader` is
+// used when marshaling the `Header` field. When unmarshaling, the [*multipart.FileHeader] is
 // retrieved then deleted from the cache. To avoid orphans clogging up the cache, you should
-// never JSON marshal this type outside of `typeutil.Convert()`: if a marshaled File never gets
+// never JSON marshal this type outside of [goyave.dev/goyave/v6/util/typeutil.Convert]: if a marshaled File never gets
 // unmarshaled, its UUID would remain in the cache forever.
 type File struct {
 	Header   *multipart.FileHeader
@@ -41,7 +41,7 @@ type marshaledFile struct {
 	Header   string
 }
 
-// MarshalJSON implementation of `json.Marhsaler`.
+// MarshalJSON implementation of [json.Marshaler].
 func (file File) MarshalJSON() ([]byte, error) {
 	headerUID, err := uuid.NewUUID()
 	if err != nil {
@@ -59,7 +59,7 @@ func (file File) MarshalJSON() ([]byte, error) {
 	})
 }
 
-// UnmarshalJSON implementation of `json.Unmarhsaler`.
+// UnmarshalJSON implementation of [json.UnMarshaler].
 func (file *File) UnmarshalJSON(data []byte) error {
 	var v marshaledFile
 	if err := json.Unmarshal(data, &v); err != nil {
@@ -90,8 +90,6 @@ func (file *File) UnmarshalJSON(data []byte) error {
 
 // Save writes the file's content to a new file in the given file system.
 // Appends a timestamp to the given file name to avoid duplicate file names.
-// The file is not readable anymore once saved as its FileReader has already been
-// closed.
 //
 // Creates directories if needed.
 //

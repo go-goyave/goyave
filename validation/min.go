@@ -9,7 +9,7 @@ import (
 //   - Strings must have a length of at least n characters (calculated based on the number of grapheme clusters)
 //   - Arrays must have at least n elements
 //   - Objects must have at least n keys
-//   - Files must weight at least n KiB (for multi-files, all files must match this criteria). The number of KiB of each file is rounded up (ceil).
+//   - Files must weigh at least n KiB (for multi-files, all files must match this criteria). The number of KiB of each file is rounded up (ceil).
 type MinValidator struct {
 	BaseValidator
 	Min float64
@@ -47,7 +47,7 @@ func (v *MinValidator) MessagePlaceholders(_ *Context) []string {
 //   - Strings must have a length of at least n characters (calculated based on the number of grapheme clusters)
 //   - Arrays must have at least n elements
 //   - Objects must have at least n keys
-//   - Files must weight at least n KiB (for multi-files, all files must match this criteria). The number of KiB of each file is rounded up (ceil).
+//   - Files must weigh at least n KiB (for multi-files, all files must match this criteria). The number of KiB of each file is rounded up (ceil).
 func Min(min float64) *MinValidator {
 	return &MinValidator{Min: min}
 }

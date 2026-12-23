@@ -10,7 +10,7 @@ import (
 	"goyave.dev/goyave/v6/validation"
 )
 
-// BasicAuthenticator implementation of Authenticator with the Basic
+// BasicAuthenticator implementation of [Authenticator] with the Basic
 // authentication method.
 //
 // The T parameter represents the user DTO and should not be a pointer. The DTO used should be
@@ -24,7 +24,7 @@ type BasicAuthenticator[T any] struct {
 
 	// Optional defines if the authenticator allows requests that
 	// don't provide credentials. Handlers should therefore check
-	// if `request.User` is not `nil` before accessing it.
+	// if [goyave.Request.User] is not `nil` before accessing it.
 	Optional bool
 }
 
@@ -107,7 +107,7 @@ type BasicUser struct {
 	Name string
 }
 
-// ConfigBasicAuthenticator implementation of Authenticator with the Basic
+// ConfigBasicAuthenticator implementation of [Authenticator] with the Basic
 // authentication method, using username and password from the configuration.
 type ConfigBasicAuthenticator struct {
 	config *BasicConfig
@@ -138,8 +138,8 @@ func (a *ConfigBasicAuthenticator) Scheme() string {
 
 // ConfigBasicAuth create a new authenticator middleware for
 // config-based Basic authentication. On auth success, the request
-// user is set to a `*BasicUser`.
-// The user is authenticated if the "config.Username" and "config.Password"
+// user is set to a [*BasicUser].
+// The user is authenticated if the [BasicConfig.Username] and [BasicConfig.Password]
 // match the request's Authorization header.
 func ConfigBasicAuth(config *BasicConfig) *Handler[BasicUser] {
 	return Middleware(&ConfigBasicAuthenticator{
@@ -147,7 +147,7 @@ func ConfigBasicAuth(config *BasicConfig) *Handler[BasicUser] {
 	})
 }
 
-// ConfigBasicAuthWithRealm is the same as ConfigBasicAuth but with a custom realm description.
+// ConfigBasicAuthWithRealm is the same as [ConfigBasicAuth] but with a custom realm description.
 // The realm describes the protected area and is returned in the `WWW-Authenticate` header
 // when the authentication fails.
 func ConfigBasicAuthWithRealm(config *BasicConfig, realm string) *Handler[BasicUser] {

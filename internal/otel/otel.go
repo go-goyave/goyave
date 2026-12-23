@@ -39,7 +39,7 @@ type SpanData struct {
 	Route       string
 }
 
-// StartSpan adds an OpenTelemetry span to the trace with the given name.
+// StartSpan adds an OpenTelemetry span to the trace.
 func StartSpan(ctx context.Context, tracer trace.Tracer, spanData SpanData) context.Context {
 	if spanData.Propagators != nil {
 		ctx = spanData.Propagators.Extract(ctx, propagation.HeaderCarrier(spanData.Request.Header))
@@ -140,3 +140,4 @@ func Logger(provider log.LoggerProvider, opts ...otelslog.Option) *otelslog.Hand
 
 // TODO docs testutil.NewServer (mock providers)
 // TODO docs propagation and baggage
+// TODO recommend otel.SetErrorHandler() for internal OTel errors: They should output to the unified logger (OR to a fallback error reporting service)

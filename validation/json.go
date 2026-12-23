@@ -1,6 +1,6 @@
 package validation
 
-import "encoding/json"
+import "encoding/json/v2"
 
 // JSONValidator validates the field under validation must be a valid JSON string.
 type JSONValidator struct{ BaseValidator }

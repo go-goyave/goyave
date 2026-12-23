@@ -8,12 +8,12 @@ import (
 var timezoneCache = sync.Map{}
 
 // TimezoneValidator the field under validation must be a valid string
-// reprensentation of a timezone.
-// If validation passes, the value is converted to `*time.Location`
-// using `time.LoadLocation()`.
+// representation of a timezone.
+// If validation passes, the value is converted to [*time.Location]
+// using [time.LoadLocation].
 // "Local" as an input is not accepted as a valid timezone.
 //
-// As `time.LoadLocation()` can be a slow operation, timezones are cached.
+// As [time.LoadLocation] can be a slow operation, timezones are cached.
 type TimezoneValidator struct{ BaseValidator }
 
 // Validate checks the field under validation satisfies this validator's criteria.
@@ -47,11 +47,11 @@ func (v *TimezoneValidator) Name() string { return "timezone" }
 // IsType returns true.
 func (v *TimezoneValidator) IsType() bool { return true }
 
-// Timezone the field under validation must be a valid string reprensentation of a timezone.
-// If validation passes, the value is converted to `*time.Location` using `time.LoadLocation()`.
+// Timezone the field under validation must be a valid string representation of a timezone.
+// If validation passes, the value is converted to [*time.Location] using [time.LoadLocation].
 // "Local" as an input is not accepted as a valid timezone.
 //
-// As `time.LoadLocation()` can be a slow operation, timezones are cached.
+// As [time.LoadLocation] can be a slow operation, timezones are cached.
 func Timezone() *TimezoneValidator {
 	return &TimezoneValidator{}
 }

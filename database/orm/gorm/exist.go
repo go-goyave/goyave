@@ -55,7 +55,7 @@ type Exist[T any] struct {
 }
 
 // NewExist create a database helper to check the existence of records.
-// Often used in repositories wired to [validation.ExistsValidator].
+// Often used in repositories wired to [goyave.dev/goyave/v6/validation.ExistsValidator].
 //
 // The T type is the type of the column used for checking existence.
 func NewExist[T any](table, column string) Exist[T] {
@@ -222,7 +222,7 @@ type Unique[T any] struct {
 
 // NewUnique create a database helper to check the uniqueness of an input.
 // In other words, it checks that no record in the database match an input.
-// Often used in repositories wired to [validation.UniqueValidator].
+// Often used in repositories wired to [goyave.dev/goyave/v6/validation.UniqueValidator].
 //
 // The T type is the type of the column used for checking existence.
 func NewUnique[T any](table, column string) Unique[T] {

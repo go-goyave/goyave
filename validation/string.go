@@ -89,7 +89,7 @@ func (v *EndsWithValidator) MessagePlaceholders(_ *Context) []string {
 }
 
 // EndsWith the field under validation must be a string ending
-// with at least one of the specified prefixes.
+// with at least one of the specified suffixes.
 func EndsWith(suffix ...string) *EndsWithValidator {
 	return &EndsWithValidator{Suffix: suffix}
 }
@@ -130,7 +130,7 @@ func DoesntStartWith(prefix ...string) *DoesntStartWithValidator {
 //------------------------------
 
 // DoesntEndWithValidator the field under validation must be a string not ending
-// with any of the specified prefixes.
+// with any of the specified suffixes.
 type DoesntEndWithValidator struct {
 	BaseValidator
 	Suffix []string
@@ -155,7 +155,7 @@ func (v *DoesntEndWithValidator) MessagePlaceholders(_ *Context) []string {
 }
 
 // DoesntEndWith the field under validation must be a string not ending
-// with any of the specified prefixes.
+// with any of the specified suffixes.
 func DoesntEndWith(suffix ...string) *DoesntEndWithValidator {
 	return &DoesntEndWithValidator{Suffix: suffix}
 }

@@ -13,13 +13,13 @@ import (
 // Encoder is an interface that wraps the methods returning the information
 // necessary for the compress middleware to work.
 //
-// `NewWriter` returns any `io.WriteCloser`, allowing the middleware to support
+// [Encoder.NewWriter] returns any [io.WriteCloser], allowing the middleware to support
 // any compression algorithm.
 //
-// `Encoding` returns the name of the compression algorithm. Using the returned value,
+// [Encoder.Encoding] returns the name of the compression algorithm. Using the returned value,
 // the middleware:
 //  1. detects the client's preferred encoding with the `Accept-Encoding` request header
-//  2. replaces the response writer with the writer returned by `NewWriter`
+//  2. replaces the response writer with the writer returned by [Encoder.NewWriter]
 //  3. sets the `Content-Encoding` response header
 type Encoder interface {
 	NewWriter(wr io.Writer) io.WriteCloser
@@ -83,9 +83,9 @@ func (w *compressWriter) Close() error {
 
 // Middleware compresses HTTP responses.
 //
-// This middleware supports multiple algorithms thanks to the `Encoders` slice.
+// This middleware supports multiple algorithms thanks to the [Middleware.Encoders] slice.
 // The encoder will be chosen depending on the request's `Accept-Encoding` header,
-// and the value returned by the `Encoder`'s `Encoding()` method. Quality values in
+// and the value returned by the [Encoder.Encoding] method. Quality values in
 // the headers are taken into account.
 //
 // In case of equal priority, the encoding that is the earliest in the slice is chosen.
@@ -98,9 +98,9 @@ func (w *compressWriter) Close() error {
 // is accompanied by a qvalue of 0. A rejected encoding is never chosen, and neither
 // is an encoding whose quality value could not be parsed. `*;q=0` therefore disables
 // compression entirely, unless the header also gives a non-zero quality value to an
-// encoding present in the `Encoders` slice.
+// encoding present in the [Middleware.Encoders] slice.
 //
-// If none of the accepted encodings are available in the `Encoders` slice, then the
+// If none of the accepted encodings are available in the [Middleware.Encoders] slice, then the
 // response will not be compressed and the middleware immediately passes.
 //
 // If the middleware successfully replaces the response writer, the `Accept-Encoding`
@@ -108,7 +108,7 @@ func (w *compressWriter) Close() error {
 // encoding middleware.
 //
 // If not set at the first call of `Write()`, the middleware will automatically detect
-// and set the `Content-Type` header using `http.DetectContentType()`.
+// and set the `Content-Type` header using [http.DetectContentType].
 //
 // The middleware ignores hijacked responses or requests containing the `Upgrade` header.
 //
@@ -128,7 +128,7 @@ type Middleware struct {
 	Encoders []Encoder
 }
 
-// Handle implementation of `goyave.Middleware`.
+// Handle implementation of [goyave.Middleware].
 func (m *Middleware) Handle(next goyave.Handler) goyave.Handler {
 	return func(response *goyave.Response, request *goyave.Request) {
 		encoder := m.getEncoder(response, request)

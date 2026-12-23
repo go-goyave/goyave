@@ -3,7 +3,7 @@ package validation
 import "regexp"
 
 // RegexValidator the field under validation must be a string matching
-// the specified `*regexp.Regexp`.
+// the specified [*regexp.Regexp].
 type RegexValidator struct {
 	Regexp *regexp.Regexp
 	BaseValidator
@@ -26,7 +26,7 @@ func (v *RegexValidator) MessagePlaceholders(_ *Context) []string {
 }
 
 // Regex the field under validation must be a string matching
-// the specified `*regexp.Regexp`.
+// the specified [*regexp.Regexp].
 func Regex(regex *regexp.Regexp) *RegexValidator {
 	return &RegexValidator{Regexp: regex}
 }

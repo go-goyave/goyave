@@ -8,7 +8,7 @@ import (
 )
 
 func MetricAttrs(request *http.Request, route string, status int, err error) []attribute.KeyValue {
-	attrs := make([]attribute.KeyValue, 0, 8) // Max possible length
+	attrs := make([]attribute.KeyValue, 0, 10) // Max possible length
 	Method(request.Method, &attrs)
 	Route(route, &attrs)
 	NetworkProtocolVersion(request, &attrs)

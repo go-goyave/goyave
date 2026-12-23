@@ -15,10 +15,7 @@ type StatusHandler interface {
 }
 
 // PanicStatusHandler for the HTTP 500 error.
-// If debugging is enabled, writes the error details to the response and
-// print stacktrace in the console.
-// If debugging is not enabled, writes `{"error": "Internal Server Error"}`
-// to the response.
+// If debugging is not enabled, writes `{"error": "Internal Server Error"}` to the response.
 type PanicStatusHandler struct{}
 
 // Handle internal server error responses.

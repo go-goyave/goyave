@@ -11,7 +11,7 @@ import (
 	"goyave.dev/goyave/v6/util/errwrap"
 )
 
-// Context contains all information needed for a `Formatter`.
+// Context contains all information needed for a [Formatter].
 type Context struct {
 	Request *goyave.Request
 	Status  int
@@ -28,8 +28,7 @@ type Context struct {
 // The second returned value is a slice of structured logging attributes.
 type Formatter func(ctx *Context) (message string, attributes []slog.Attr)
 
-// Writer chained writer keeping response body in memory.
-// Used for loggin in common format.
+// Writer chained writer logging in common format on close.
 type Writer struct {
 	goyave.CommonWriter
 	formatter Formatter
@@ -53,8 +52,7 @@ func NewWriter(response *goyave.Response, request *goyave.Request, formatter For
 	return writer
 }
 
-// Close the writer and its child ResponseWriter, flushing response
-// output to the logs.
+// Close the writer and its child ResponseWriter, flushing response output to the logs.
 func (w *Writer) Close() error {
 	ctx := &Context{
 		Request: w.request,
@@ -70,7 +68,7 @@ func (w *Writer) Close() error {
 }
 
 // AccessMiddleware captures response data and outputs it to the logger at the
-// INFO level. The message and attributes logged are defined by the `Formatter`.
+// INFO level. The message and attributes logged are defined by the [Formatter].
 type AccessMiddleware struct {
 	Formatter Formatter
 }
@@ -85,13 +83,13 @@ func (m *AccessMiddleware) Handle(next goyave.Handler) goyave.Handler {
 	}
 }
 
-// CommonLogMiddleware captures response data and outputs it to the default logger
+// CommonLogMiddleware captures response data and outputs it to the context [slogx] logger
 // using the common log format.
 func CommonLogMiddleware() goyave.Middleware {
 	return &AccessMiddleware{Formatter: CommonLogFormatter}
 }
 
-// CombinedLogMiddleware captures response data and outputs it to the default logger
+// CombinedLogMiddleware captures response data and outputs it to the context [slogx] logger
 // using the combined log format.
 func CombinedLogMiddleware() goyave.Middleware {
 	return &AccessMiddleware{Formatter: CombinedLogFormatter}

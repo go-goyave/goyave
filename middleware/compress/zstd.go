@@ -19,7 +19,7 @@ func (w *Zstd) Encoding() string {
 	return "zstd"
 }
 
-// NewWriter returns a new `zstd.Encoder` using the zstd.EOptions
+// NewWriter returns a new [zstd.Encoder] using the zstd.EOptions
 // defined in the Zstd encoder.
 func (w *Zstd) NewWriter(wr io.Writer) io.WriteCloser {
 	writer, err := zstd.NewWriter(wr, w.Options...)

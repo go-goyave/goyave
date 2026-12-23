@@ -19,15 +19,14 @@ import (
 )
 
 var (
-	// ErrNotHijackable returned by response.Hijack() if the underlying
-	// http.ResponseWriter doesn't implement http.Hijacker. This can
+	// ErrNotHijackable returned by [Response.Hijack] if the underlying
+	// http.ResponseWriter doesn't implement [http.Hijacker]. This can
 	// happen with HTTP/2 connections.
 	ErrNotHijackable = errors.New("underlying http.ResponseWriter doesn't implement http.Hijacker")
 )
 
-// PreWriter is a writter that needs to alter the response headers or status
-// before they are written.
-// If implemented, PreWrite will be called right before the first `Write` operation.
+// PreWriter is a writter that needs to alter the response headers or status before they are written.
+// If implemented, [PreWriter.PreWrite] will be called right before the first [Response.Write] operation.
 type PreWriter interface {
 	PreWrite(b []byte)
 }
@@ -44,20 +43,20 @@ type Flusher interface {
 
 // CommonWriter is a component meant to be used with composition
 // to avoid having to implement the base behavior of the common interfaces
-// a chained writer has to implement (`PreWrite()`, `Write()`, `Close()`, `Flush()`)
+// a chained writer has to implement ([PreWriter.PreWrite], [io.Writer.Write], [io.Closer.Close], [Flusher.Flush])
 type CommonWriter struct {
 	wr io.Writer
 }
 
-// NewCommonWriter create a new common writer that will output to the given `io.Writer`.
+// NewCommonWriter create a new common writer that will output to the given [io.Writer].
 func NewCommonWriter(wr io.Writer) CommonWriter {
 	return CommonWriter{
 		wr: wr,
 	}
 }
 
-// PreWrite calls PreWrite on the
-// child writer if it implements PreWriter.
+// PreWrite calls [PreWriter.PreWrite] on the
+// child writer if it implements it.
 func (w CommonWriter) PreWrite(b []byte) {
 	if pr, ok := w.wr.(PreWriter); ok {
 		pr.PreWrite(b)
@@ -69,7 +68,7 @@ func (w CommonWriter) Write(b []byte) (int, error) {
 	return n, errwrap.New(err)
 }
 
-// Close the underlying writer if it implements `io.Closer`.
+// Close the underlying writer if it implements [io.Closer].
 func (w CommonWriter) Close() error {
 	if wr, ok := w.wr.(io.Closer); ok {
 		return errwrap.New(wr.Close())
@@ -77,7 +76,7 @@ func (w CommonWriter) Close() error {
 	return nil
 }
 
-// Flush the underlying writer if it implements `goyave.Flusher` or `http.Flusher`.
+// Flush the underlying writer if it implements [Flusher] or [http.Flusher].
 func (w *CommonWriter) Flush() error {
 	switch flusher := w.wr.(type) {
 	case Flusher:
@@ -93,9 +92,9 @@ func (w *CommonWriter) Writer() io.Writer {
 	return w.wr
 }
 
-// Response implementation wrapping `http.ResponseWriter`. Writing an HTTP response without
-// using it is incorrect. This acts as a proxy to one or many `io.Writer` chained, with the original
-// `http.ResponseWriter` always last.
+// Response implementation wrapping [http.ResponseWriter]. Writing an HTTP response without
+// using it is incorrect. This acts as a proxy to one or many [io.Writer] chained, with the original
+// [http.ResponseWriter] always last.
 type Response struct {
 	writer         io.Writer
 	responseWriter http.ResponseWriter
@@ -108,7 +107,7 @@ type Response struct {
 
 	// Used to check if controller didn't write anything so
 	// core can write default 204 No Content.
-	// See RFC 7231, 6.3.5
+	// See RFC 9110, 15.3.5
 	empty       bool
 	wroteHeader bool
 	hijacked    bool
@@ -120,7 +119,7 @@ var responsePool = sync.Pool{
 	},
 }
 
-// NewResponse create a new Response using the given `http.ResponseWriter` and request.
+// NewResponse create a new Response using the given [http.ResponseWriter] and request.
 func NewResponse(server *Server, request *Request, writer http.ResponseWriter) *Response {
 	resp := responsePool.Get().(*Response)
 	resp.reset(server, request, writer)
@@ -143,8 +142,8 @@ func (r *Response) reset(server *Server, request *Request, writer http.ResponseW
 // --------------------------------------
 // PreWriter implementation
 
-// PreWrite writes the response header after calling PreWrite on the
-// child writer if it implements PreWriter.
+// PreWrite writes the response header after calling [PreWriter.PreWrite] on the
+// child writer if it implements it.
 func (r *Response) PreWrite(b []byte) {
 	if r.empty {
 		if pr, ok := r.writer.(PreWriter); ok {
@@ -164,7 +163,7 @@ func (r *Response) PreWrite(b []byte) {
 // http.ResponseWriter implementation
 
 // Write writes the data as a response.
-// See `http.ResponseWriter.Write`.
+// See [http.ResponseWriter.Write].
 func (r *Response) Write(data []byte) (int, error) {
 	r.PreWrite(data)
 	n, err := r.writer.Write(data)
@@ -172,9 +171,8 @@ func (r *Response) Write(data []byte) (int, error) {
 	return n, errwrap.New(err)
 }
 
-// WriteHeader sends an HTTP response header with the provided
-// status code.
-// Prefer using "Status()" method instead.
+// WriteHeader sends an HTTP response header with the provided status code.
+// Prefer using [Response.Status] method instead.
 // Calling this method a second time will have no effect.
 func (r *Response) WriteHeader(status int) {
 	if !r.wroteHeader {
@@ -189,7 +187,7 @@ func (r *Response) Header() http.Header {
 	return r.responseWriter.Header()
 }
 
-// Cookie add a Set-Cookie header to the response.
+// Cookie add a "Set-Cookie" header to the response.
 // The provided cookie must have a valid Name. Invalid cookies may be
 // silently dropped.
 func (r *Response) Cookie(cookie *http.Cookie) {
@@ -197,9 +195,9 @@ func (r *Response) Cookie(cookie *http.Cookie) {
 }
 
 // Flush sends any buffered data to the client if the underlying
-// writer implements `goyave.Flusher`.
+// writer implements [Flusher].
 //
-// If the response headers have not been written already, `PreWrite()` will
+// If the response headers have not been written already, [PreWriter.PreWrite] will
 // be called with an empty byte slice.
 func (r *Response) Flush() {
 	if !r.wroteHeader {
@@ -218,11 +216,11 @@ func (r *Response) Flush() {
 // --------------------------------------
 // http.Hijacker implementation
 
-// Hijack implements the Hijacker.Hijack method.
-// For more details, check http.Hijacker.
+// Hijack implements the [http.Hijacker.Hijack] method.
+// For more details, check [http.Hijacker].
 //
-// Returns ErrNotHijackable if the underlying http.ResponseWriter doesn't
-// implement http.Hijacker. This can happen with HTTP/2 connections.
+// Returns [ErrNotHijackable] if the underlying [http.ResponseWriter] doesn't
+// implement [http.Hijacker]. This can happen with HTTP/2 connections.
 //
 // Middleware executed after controller handlers, as well as status handlers,
 // keep working as usual after a connection has been hijacked.
@@ -244,7 +242,7 @@ func (r *Response) Hijack() (net.Conn, *bufio.ReadWriter, error) {
 }
 
 // Hijacked returns true if the underlying connection has been successfully hijacked
-// via the Hijack method.
+// via the [Response.Hijack] method.
 func (r *Response) Hijacked() bool {
 	return r.hijacked
 }
@@ -253,7 +251,7 @@ func (r *Response) Hijacked() bool {
 // Chained writers
 
 // Writer return the current writer used to write the response.
-// Note that the returned writer is not necessarily a http.ResponseWriter, as
+// Note that the returned writer is not necessarily a [http.ResponseWriter], as
 // it can be replaced using SetWriter.
 func (r *Response) Writer() io.Writer {
 	return r.writer
@@ -263,7 +261,7 @@ func (r *Response) Writer() io.Writer {
 // This can be used to chain writers, for example to enable
 // gzip compression, or for logging.
 //
-// The original http.ResponseWriter is always kept.
+// The original [http.ResponseWriter] is always kept.
 func (r *Response) SetWriter(writer io.Writer) {
 	r.writer = writer
 }
@@ -296,10 +294,7 @@ func (r *Response) IsHeaderWritten() bool {
 }
 
 // GetError return the [*errwrap.Error] that occurred in the process of this response, or `nil`.
-// The error can be set by:
-//   - Calling `Response.Error()`
-//   - The recovery middleware
-//   - The status handler for the 500 status code, if the error is not already set
+// The error can be set by calls to [Response.Error] or by the recovery middleware.
 func (r *Response) GetError() *errwrap.Error {
 	return r.err
 }
@@ -381,24 +376,26 @@ func (r *Response) writeFile(fs fs.StatFS, file string, disposition string) {
 }
 
 // File write a file as an inline element.
-// Automatically detects the file MIME type and sets the "Content-Type" header accordingly.
+// Automatically detects the file MIME type and sets the "Content-Type" header accordingly, unless a
+// "Content-Type" header is already set.
 // If the file doesn't exist, respond with status 404 Not Found.
 // The given path can be relative or absolute.
 //
-// If you want the file to be sent as a download ("Content-Disposition: attachment"), use the "Download" function instead.
+// If you want the file to be sent as a download ("Content-Disposition: attachment"), use the [Response.Download] method instead.
 func (r *Response) File(fs fs.StatFS, file string) {
 	r.writeFile(fs, file, "inline")
 }
 
 // Download write a file as an attachment element.
-// Automatically detects the file MIME type and sets the "Content-Type" header accordingly.
+// Automatically detects the file MIME type and sets the "Content-Type" header accordingly, unless a
+// "Content-Type" header is already set.
 // If the file doesn't exist, respond with status 404 Not Found.
 // The given path can be relative or absolute.
 //
 // The "fileName" parameter defines the name the client will see. In other words, it sets the header "Content-Disposition" to
 // "attachment; filename="${fileName}""
 //
-// If you want the file to be sent as an inline element ("Content-Disposition: inline"), use the "File" function instead.
+// If you want the file to be sent as an inline element ("Content-Disposition: inline"), use the [Response.File] method instead.
 func (r *Response) Download(fs fs.StatFS, file string, fileName string) {
 	r.writeFile(fs, file, fmt.Sprintf("attachment; filename=\"%s\"", fileName))
 }
@@ -409,12 +406,12 @@ func (r *Response) Download(fs fs.StatFS, file string, fileName string) {
 // [ClientError.Message] is available, a JSON response is generated from it. If the message is empty,
 // nothing is written to the response so the status handling corresponding to the [ClientError.Code]
 // can be executed.
-// If the value given is a slice ([]any, []error or []*errwrap.Error), it is considered a client error
+// If the value given is a slice ([]any, []error or [][*errwrap.Error]), it is considered a client error
 // only if all values in the slice are client errors. In that case, only the first one is picked.
 //
 // For any other type, the given error is wrapped using [errwrap.New].
 // The error and its stacktrace are then written in the logs and a 500 response is generated (or previously
-// defined status code using [response.Status]).
+// defined status code using [Response.Status]).
 //
 // If debugging is enabled in the config, a JSON response with the error message is generated.
 //

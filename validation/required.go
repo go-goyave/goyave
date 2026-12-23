@@ -1,8 +1,8 @@
 package validation
 
 // RequiredValidator the field under validation is required.
-// If a field is absent from the input data, subsequent validators
-// will not be executed.
+// If a field is absent from the input data, subsequent validators on required
+// fields will not be executed.
 //
 // If a field is `nil` and has the [Nullable] validator, this validator passes.
 // As non-nullable fields are removed if they have a `nil` value, this validator

@@ -42,7 +42,7 @@ type Controller interface {
 	//
 	// By default, the server shutdown doesn't wait for hijacked connections to be closed gracefully.
 	// It is advised to register a shutdown hook blocking until all the connections are gracefully
-	// closed using `*websocket.Conn.CloseNormal()`.
+	// closed using [*Conn.CloseNormal].
 	//
 	// The following websocket Handler is a simple example of an "echo" feature using websockets:
 	//
@@ -62,23 +62,23 @@ type Controller interface {
 	Serve(conn *Conn, request *goyave.Request) error
 }
 
-// Registrer qualifies a `websocket.Controller` that registers its route itself, allowing
+// Registrer qualifies a [Controller] that registers its route itself, allowing
 // to define validation rules, middleware, route meta, etc.
 //
-// If the `websocket.Controller` doesn't implement this interface, the route is registered
+// If the [Controller] doesn't implement this interface, the route is registered
 // for the GET method and an empty path.
 type Registrer interface {
 	// RegisterRoute registers the route for the websocket upgrade. The route must only match the
-	// GET HTTP method and use the `goyave.Handler` received as a parameter.
+	// GET HTTP method and use the [goyave.Handler] received as a parameter.
 	RegisterRoute(router *goyave.Router, handler goyave.Handler)
 }
 
 type upgradeErrorHandlerFunc func(response *goyave.Response, request *goyave.Request, status int, reason error)
 
-// UpgradeErrorHandler allows a `websocket.Controller` to define a custom behavior when
+// UpgradeErrorHandler allows a [Controller] to define a custom behavior when
 // the protocol switching process fails.
 //
-// If the `websocket.Controller` doesn't implement this interface, the default
+// If the [Controller] doesn't implement this interface, the default
 // error handler returns a JSON response containing the status text
 // corresponding to the status code returned. If debugging is enabled, the reason error
 // message is returned instead.
@@ -90,20 +90,20 @@ type UpgradeErrorHandler interface {
 	OnUpgradeError(response *goyave.Response, request *goyave.Request, status int, reason error)
 }
 
-// ErrorHandler allows a `websocket.Controller` to define a custom behavior in case of error
-// occurring in the controller's `Serve` function. This custom error handler is called for both
+// ErrorHandler allows a [Controller] to define a custom behavior in case of error
+// occurring in the [Controller.Serve] method. This custom error handler is called for both
 // handled and unhandled errors (panics).
 //
-// If the `websocket.Controller` doesn't implement this interface, the error is logged at the error level.
+// If the [Controller] doesn't implement this interface, the error is logged at the error level.
 type ErrorHandler interface {
-	// ErrorHandler specifies the function handling errors returned by the controller's `Serve` function
+	// OnError specifies the function handling errors returned by the [Controller.Server] method
 	// or if this function panics.
 	OnError(request *goyave.Request, err error)
 }
 
-// OriginChecker allows a `websocket.Controller` to define custom origin header checking behavior.
+// OriginChecker allows a [Controller] to define custom origin header checking behavior.
 //
-// If the `websocket.Controller` doesn't implement this interface, a safe default is used:
+// If the [Controller] doesn't implement this interface, a safe default is used:
 // return false if the Origin request header is present and the origin host is not equal to
 // request Host header.
 type OriginChecker interface {
@@ -114,7 +114,7 @@ type OriginChecker interface {
 	CheckOrigin(r *goyave.Request) bool
 }
 
-// HeaderUpgrader allows a `websocket.Controller` to define custom HTTP headers in the
+// HeaderUpgrader allows a [Controller] to define custom HTTP headers in the
 // protocol switching response.
 type HeaderUpgrader interface {
 	// UpgradeHeaders function generating headers to be sent with the protocol switching response.
@@ -137,7 +137,7 @@ type Upgrader struct {
 	Controller Controller
 
 	// Settings the parameters for upgrading the connection. "Error" and "CheckOrigin" are
-	// ignored: use implementations of the interfaces `UpgradeErrorHandler` and `ErrorHandler`.
+	// ignored: use implementations of the interfaces [UpgradeErrorHandler] and [ErrorHandler].
 	Settings ws.Upgrader
 }
 
@@ -149,9 +149,9 @@ func New(controller Controller, config *Config) *Upgrader {
 	}
 }
 
-// RegisterRoutes implementation of `goyave.Registrer`.
+// RegisterRoutes implementation of [goyave.Registrer].
 //
-// If the `websocket.Controller` implements `websocket.Registrer`, uses its implementation
+// If the [Controller] implements [Registrer], uses its implementation
 // to register the route. Otherwise registers the route for the GET method and an empty path.
 func (u *Upgrader) RegisterRoutes(router *goyave.Router) {
 	if registrer, ok := u.Controller.(Registrer); ok {

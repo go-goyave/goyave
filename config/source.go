@@ -14,29 +14,29 @@ import (
 // UnmarshalFunc generic unmarshal function compatible with most file formats (json, yml, toml, ...)
 type UnmarshalFunc func(in []byte, out any) error
 
-// UnmarshalReadFunc generic unmarshal function taking an `io.Reader` as input instead of raw bytes.
+// UnmarshalReadFunc generic unmarshal function taking an [io.Reader] as input instead of raw bytes.
 // Useful for data streaming or large configuration files.
 type UnmarshalReadFunc func(in io.Reader, out any) error
 
-// UnsmarshalJSON adapter for std json/v2.
-func UnsmarshalJSON(opts ...json.Options) UnmarshalFunc {
+// UnmarshalJSON adapter for std [encoding/json/v2].
+func UnmarshalJSON(opts ...json.Options) UnmarshalFunc {
 	return func(in []byte, out any) error {
 		return json.Unmarshal(in, out, opts...)
 	}
 }
 
-// UnsmarshalReadJSON adapter for std json/v2.
-func UnsmarshalReadJSON(opts ...json.Options) UnmarshalReadFunc {
+// UnmarshalReadJSON adapter for std [encoding/json/v2].
+func UnmarshalReadJSON(opts ...json.Options) UnmarshalReadFunc {
 	return func(r io.Reader, out any) error {
 		return json.UnmarshalRead(r, out, opts...)
 	}
 }
 
-// UnsmarshalReadAll is an adapter for unmarshalers that don't support reader inputs.
-// It drains the reader using `io.ReadAll` before calling the given UnmarshalFunc with the result.
+// UnmarshalReadAll is an adapter for unmarshalers that don't support reader inputs.
+// It drains the reader using [io.ReadAll] before calling the given UnmarshalFunc with the result.
 //
-//	config.FromReader(reader, config.UnsmarshalReadAll(yaml.Unmarshal))
-func UnsmarshalReadAll(fn UnmarshalFunc) UnmarshalReadFunc {
+//	config.FromReader(reader, config.UnmarshalReadAll(yaml.Unmarshal))
+func UnmarshalReadAll(fn UnmarshalFunc) UnmarshalReadFunc {
 	return func(in io.Reader, out any) error {
 		data, err := io.ReadAll(in)
 		if err != nil {
@@ -49,7 +49,7 @@ func UnsmarshalReadAll(fn UnmarshalFunc) UnmarshalReadFunc {
 // Source for configuration loading.
 // Implementations can have different kinds of inputs (raw bytes, reader, filename).
 // They are responsible of gathering the data from the inputs and feeding it
-// to an unmarshal function (`UnmarshalFunc` or `UnmarshalReadFunc`).
+// to an unmarshal function ([UnmarshalFunc] or [UnmarshalReadFunc]).
 //
 // This design provides a unified interface for sourcing and loading configuration
 // that can come from anywhere in any format (json, yml, toml, ...).
@@ -110,8 +110,8 @@ func FromBytes(b []byte, fn UnmarshalFunc) Source {
 }
 
 // FromReader returns a configuration Source that supports data streaming.
-// Usually, the unmarshaler will consume the entirety of the reader until io.EOF
-// is encountered. This behavior depends on the given UnmarshalReadFunc.
+// Usually, the unmarshaler will consume the entirety of the reader until [io.EOF]
+// is encountered. This behavior depends on the given [UnmarshalReadFunc].
 func FromReader(r io.Reader, fn UnmarshalReadFunc) Source {
 	return &readerSource{
 		r:  r,
@@ -120,9 +120,9 @@ func FromReader(r io.Reader, fn UnmarshalReadFunc) Source {
 }
 
 // FromFile returns a configuration Source reading a file. The file can be from
-// the OS filesystem (using `*osfs.FS` or `*os.Root.FS()`) or an embedded file system.
+// the OS filesystem (using [*osfs.FS] or [*os.Root.FS]) or an embedded file system.
 //
-//	config.FromFile(&osfs.FS{}, "config.json", config.UnsmarshalReadJSON())
+//	config.FromFile(&osfs.FS{}, "config.json", config.UnmarshalReadJSON())
 func FromFile(fs fs.FS, fileName string, fn UnmarshalReadFunc) Source {
 	return &fileSource{
 		fs:       fs,
@@ -131,13 +131,13 @@ func FromFile(fs fs.FS, fileName string, fn UnmarshalReadFunc) Source {
 	}
 }
 
-// Default source loads default config and the config.json file in the current working directory.
+// Default source the config.json file from the current working directory.
 // If the "ENV" env variable is set, the config file will be picked like so:
 //   - "production": "config.production.json"
 //   - "test": "config.test.json"
-//   - By default: "config.json"
+//   - "" (empty string) / "local" / "localhost": "config.json"
 func Default() Source {
-	return FromFile(&osfs.FS{}, getConfigFilePath(os.Getenv("ENV")), UnsmarshalReadJSON())
+	return FromFile(&osfs.FS{}, getConfigFilePath(os.Getenv("ENV")), UnmarshalReadJSON())
 }
 
 func getConfigFilePath(env string) string {

@@ -30,16 +30,14 @@ type Route struct {
 
 var _ routeMatcher = (*Route)(nil) // implements routeMatcher
 
-// RuleSetFunc function generating a new validation rule set.
-// This function is called for every validated request.
-// The returned value is expected to be fresh, not re-used across
-// multiple requests nor concurrently.
+// RuleSetFunc function generating a new [validation.Ruler].
+// This function is called for every validated request but can
+// return re-used instances of [validation.Rules].
 type RuleSetFunc func(*Request) validation.Ruler
 
 // newRoute create a new route without any settings except its handler.
-// This is used to generate a fake route for the Method Not Allowed and Not Found handlers.
-// This route has the core middleware enabled and can be used without a parent router.
-// Thus, custom status handlers can use language and body.
+// This is used to generate a fake route for the "Method Not Allowed" and "Not Found" handlers.
+// This route is covered by the core middleware and can be used without a parent router.
 func newRoute(handler Handler, name string) *Route {
 	return &Route{
 		name:       name,
@@ -115,6 +113,8 @@ func (r *Route) WriteTimeout(d time.Duration) *Route {
 // read of the body. Reading the headers is limited by the global [config.Server.ReadHeaderTimeoutMs].
 //
 // A zero or negative value is treated as "no timeout".
+//
+// This setting has no effect on requests without a body.
 func (r *Route) ReadTimeout(d time.Duration) *Route {
 	r.SetMeta(metaReadTimeout{}, d)
 	return r

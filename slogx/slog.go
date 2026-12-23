@@ -57,7 +57,7 @@ func (l *Logger) WithContext(ctx context.Context) *Logger {
 }
 
 // With returns a new [Logger] that includes the given arguments, converted to
-// [slog.Attr] as in [Logger.Log].
+// [slog.Attr] as in [slog.Logger.Log].
 // The [slog.Attr] will be added to each output from the [Logger].
 // The new [Logger] shares the old Logger's context.
 // The new [Logger]'s handler is the result of calling [slog.Logger.With] on the receiver's
@@ -73,6 +73,9 @@ func (l *Logger) With(args ...any) *Logger {
 //
 // If name is empty, [Logger.WithGroup] returns the receiver.
 func (l *Logger) WithGroup(name string) *Logger {
+	if name == "" {
+		return l
+	}
 	return &Logger{Logger: l.Logger.WithGroup(name), ctx: l.ctx}
 }
 
@@ -91,17 +94,17 @@ func (l *Logger) Warn(msg string, args ...any) {
 	l.log(l.ctx, slog.LevelWarn, 0, msg, args...)
 }
 
-// DebugWithSource logs at [slog.LevelDebug]. The given source will be used instead of the automatically collecting it from the caller.
+// DebugWithSource logs at [slog.LevelDebug]. The given source will be used instead of automatically collecting it from the caller.
 func (l *Logger) DebugWithSource(ctx context.Context, source uintptr, msg string, args ...any) {
 	l.log(ctx, slog.LevelDebug, source, msg, args...)
 }
 
-// InfoWithSource logs at [slog.LevelInfo]. The given source will be used instead of the automatically collecting it from the caller.
+// InfoWithSource logs at [slog.LevelInfo]. The given source will be used instead of automatically collecting it from the caller.
 func (l *Logger) InfoWithSource(ctx context.Context, source uintptr, msg string, args ...any) {
 	l.log(ctx, slog.LevelInfo, source, msg, args...)
 }
 
-// WarnWithSource logs at [slog.LevelWarn]. The given source will be used instead of the automatically collecting it from the caller.
+// WarnWithSource logs at [slog.LevelWarn]. The given source will be used instead of automatically collecting it from the caller.
 func (l *Logger) WarnWithSource(ctx context.Context, source uintptr, msg string, args ...any) {
 	l.log(ctx, slog.LevelWarn, source, msg, args...)
 }
@@ -116,7 +119,7 @@ func (l *Logger) ErrorContext(ctx context.Context, err error, args ...any) {
 	l.logError(ctx, 0, err, args...)
 }
 
-// ErrorWithSource logs at [slog.LevelError]. The given source will be used instead of the automatically collecting it from the caller.
+// ErrorWithSource logs at [slog.LevelError]. The given source will be used instead of automatically collecting it from the caller.
 func (l *Logger) ErrorWithSource(ctx context.Context, source uintptr, err error, args ...any) {
 	l.logError(ctx, source, err, args...)
 }
@@ -316,9 +319,7 @@ func Context(ctx context.Context, logger *Logger) context.Context {
 }
 
 // FromContext return the logger stored in the context. If there
-// is no logger in the context, returns the default logger instead.
-//
-// The default logger uses the JSON handler and outputs to [os.Stderr].
+// is no logger in the context, returns the [Default] logger instead.
 func FromContext(ctx context.Context) *Logger {
 	if u, ok := ctx.Value(loggerCtxKey{}).(*Logger); ok {
 		return u

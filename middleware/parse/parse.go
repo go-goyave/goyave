@@ -2,7 +2,7 @@ package parse
 
 import (
 	"bytes"
-	"encoding/json"
+	"encoding/json/v2"
 	"fmt"
 	"io"
 	"net/http"
@@ -15,28 +15,29 @@ import (
 
 // Middleware reading the raw request query and body.
 //
-// First, the query is parsed using Go's standard `url.ParseQuery()`. After being flattened
-// (single value arrays converted to non-array), the result is put in the request's `Query`.
+// First, the query is parsed using Go's standard [url.ParseQuery]. After being flattened
+// (single value arrays converted to non-array), the result is put in the [goyave.Request.Query].
 // If the parsing fails, returns "400 Bad request".
 //
 // The body is read only if the "Content-Type" header is set. If
 // the body exceeds the configured max upload size (in MiB), "413 Request Entity Too Large"
 // is returned.
 // If the content type is "application/json", the middleware will attempt
-// to unmarshal the body and put the result in the request's `Data`. If it fails, returns "400 Bad request".
-// If the content-type has another value, Go's standard `ParseMultipartForm` is called. The result
-// is put inside the request's `Data` after being flattened.
-// If the form is not a multipart form, attempts `ParseForm`. If `ParseMultipartForm` or `ParseForm` return
+// to unmarshal the body and put the result in the [goyave.Request.Data]. If it fails, returns "400 Bad request".
+// If the content-type has another value, Go's standard [http.Request.ParseMultipartForm] is called. The result
+// is put inside the [goyave.Request.Data] after being flattened.
+// If the form is not a multipart form, attempts [http.Request.ParseForm].
+// If [http.Request.ParseMultipartForm] or [http.Request.ParseForm] return
 // an error, returns "400 Bad request".
 //
-// This middleware depletes the request's body reader. You cannot read `request.Body()` to access the unparsed
+// This middleware depletes the request's body reader. You cannot read [goyave.Request.Body] to access the unparsed
 // data afterwards.
 //
-// In `multipart/form-data`, all file parts are automatically converted to `[]fsutil.File`.
-// Inside `request.Data`, a field of type "file" will therefore always be of type `[]fsutil.File`.
-// It is a slice so it support multi-file uploads in a single field.
+// In `multipart/form-data`, all file parts are automatically converted to [][fsutil.File].
+// Inside [goyave.Request.Data], a field of type "file" will therefore always be of type [][fsutil.File].
+// It is a slice so it supports multi-file uploads in a single field.
 type Middleware struct {
-	// MaxUpoadSize the maximum size of the request (in MiB).
+	// MaxUploadSize the maximum size of the request (in MiB).
 	MaxUploadSize float64
 }
 

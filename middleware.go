@@ -94,7 +94,7 @@ func (m *recoveryMiddleware) Handle(next Handler) Handler {
 // and if none are available, the default language will be used.
 // If no variant is given (for example "en"), the first available variant will be used.
 // For example, if "en-US" and "en-UK" are available and the request accepts "en",
-// "en-US" will be used.
+// "en-US" will be used. See [lang.Languages.DetectLanguage] for more details.
 type languageMiddleware struct {
 	languages *lang.Languages
 }
@@ -117,11 +117,18 @@ func (m *languageMiddleware) Handle(next Handler) Handler {
 }
 
 // validateRequestMiddleware is a middleware that validates the request.
-// If validation is not rules are not met, sets the response status to 422 Unprocessable Entity
-// or 400 Bad Request and the response error (which can be retrieved with `GetError()`) to the
-// `validation.Errors` returned by the validator.
-// This data can then be used in a status handler.
-// This middleware requires the parse middleware.
+//
+// Applied rules ([validation.Ruler]) are added to [Request.Extra] with
+// keys [ExtraQueryValidationRules] and [ExtraBodyValidationRules].
+//
+// If validation doesn't pass, sets the response status to "422 Unprocessable Entity" and
+// the validation error messages are set in [Request.Extra] with keys [ExtraQueryValidationError]
+// and [ExtraValidationError].
+// This data can then be used in a status handler to render the messages to the client.
+//
+// If validators return one or more error(s), they are grouped and reported with [Response.Error].
+//
+// This middleware requires the parse middleware ([goyave.dev/goyave/v6/middleware/parse]).
 type validateRequestMiddleware struct {
 	BodyRules  RuleSetFunc
 	QueryRules RuleSetFunc

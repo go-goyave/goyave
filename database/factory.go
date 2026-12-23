@@ -5,13 +5,13 @@ import (
 	"goyave.dev/goyave/v6/util/errwrap"
 )
 
-// Factory an object used to generate records or seed the database.
+// Factory object used to generate records for database seeding.
 type Factory[T any] struct {
 	generator func() *T
 	override  *T
 }
 
-// NewFactory create a new Factory.
+// NewFactory create a new [Factory].
 // The given generator function will be used to generate records.
 func NewFactory[T any](generator func() *T) *Factory[T] {
 	return &Factory[T]{
@@ -24,7 +24,7 @@ func NewFactory[T any](generator func() *T) *Factory[T] {
 // Values present in the override model will replace the ones
 // in the generated records.
 // This function expects a struct pointer as parameter.
-// Returns the same instance of `Factory` so this method can be chained.
+// Returns the same instance of [Factory] so this method can be chained.
 func (f *Factory[T]) Override(override *T) *Factory[T] {
 	f.override = override
 	return f

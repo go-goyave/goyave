@@ -32,13 +32,14 @@ type timeoutContext struct {
 // TimeoutPlugin GORM plugin adding a default timeout to SQL queries if none is applied
 // on the statement already. It works by replacing the statement's context with a child
 // context having the configured timeout. The context is replaced in a "before" callback
-// on all GORM operations. In a "after" callback, the new context is canceled.
+// on all GORM operations except [gorm.DB.Row] and [gorm.DB.Rows].
+// In a "after" callback, the new context is canceled.
 //
 // The timeout applied is per-query. If you re-use the statement or run a long transaction,
 // a timeout error will only be generated if one query took too long to execute, not the
 // entire transaction.
 //
-// The [TimeoutPlugin.ReadTimeout] is applied on the `Query` and `Raw` GORM callbacks.
+// The [TimeoutPlugin.ReadTimeout] is applied on the `Query` and `Row` GORM callbacks ([gorm.DB.Scan]).
 // The [TimeoutPlugin.WriteTimeout] is applied on the rest of the callbacks.
 //
 // A timeout duration inferior or equal to 0 disables the plugin for the relevant operations.

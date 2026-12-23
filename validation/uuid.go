@@ -7,11 +7,11 @@ import (
 
 // UUIDValidator the field under validation must be a string representing
 // a valid UUID.
-// If one or more `accepterVersions` are provided, the parsed UUID must
+// If one or more `acceptedVersions` are provided, the parsed UUID must
 // be a UUID of one of these versions. If none are given, all versions are
 // accepted.
 //
-// If validation passes, the value is converted to `uuid.UUID`.
+// If validation passes, the value is converted to [uuid.UUID].
 type UUIDValidator struct {
 	BaseValidator
 	AcceptedVersions []uuid.Version
@@ -52,11 +52,11 @@ func (v *UUIDValidator) IsType() bool { return true }
 
 // UUID the field under validation must be a string representing
 // a valid UUID.
-// If one or more `accepterVersions` are provided, the parsed UUID must
+// If one or more `acceptedVersions` are provided, the parsed UUID must
 // be a UUID of one of these versions. If none are given, all versions are
 // accepted.
 //
-// If validation passes, the value is converted to `uuid.UUID`.
+// If validation passes, the value is converted to [uuid.UUID].
 func UUID(acceptedVersions ...uuid.Version) *UUIDValidator {
 	return &UUIDValidator{AcceptedVersions: acceptedVersions}
 }

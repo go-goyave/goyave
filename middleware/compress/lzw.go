@@ -7,12 +7,12 @@ import (
 	"goyave.dev/goyave/v6/util/errwrap"
 )
 
-// LZW encoder for the compress format using Go's standard `compress/lzw` package.
+// LZW encoder for the compress format using Go's standard [compress/lzw] package.
 //
 // Takes an Order specifying the bit ordering in an LZW data stream level,
 // and number of bits to use for literal codes, litWidth, as parameters.
 // Accepted values are defined by constants
-// in the standard `compress/lzw` package.
+// in the standard [compress/lzw] package.
 type LZW struct {
 	// Order specifies the bit ordering in an LZW data stream.
 	// It is optional, and the default value is lzw.LSB (Least Significant Bits)
@@ -28,7 +28,7 @@ func (w *LZW) Encoding() string {
 	return "compress"
 }
 
-// NewWriter returns a new `compress/lzw.Writer` using an LZW bit ordering type,
+// NewWriter returns a new [compress/lzw.Writer] using an LZW bit ordering type,
 // and an int for number of bits to use for literal codes - must be within range [2, 8]
 // Default to a LitWidth of 8 if LitWidth was not set
 func (w *LZW) NewWriter(wr io.Writer) io.WriteCloser {

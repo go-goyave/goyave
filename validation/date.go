@@ -46,7 +46,7 @@ func (v *DateValidator) Name() string { return "date" }
 func (v *DateValidator) IsType() bool { return true }
 
 // Date the field under validation must be a string representing a date.
-// On successful validation, converts the value to `time.Time`.
+// On successful validation, converts the value to [time.Time].
 //
 // The date must match at least one of the provided date formats (by order of preference).
 // The format uses the same syntax as Go's standard datetime format.
@@ -126,7 +126,7 @@ func (v *DateFieldComparisonValidator) MessagePlaceholders(c *Context) []string 
 
 //------------------------------
 
-// DateEqualsValidator validates the field under validation must be a date (`time.Time`)
+// DateEqualsValidator validates the field under validation must be a date ([time.Time])
 // equal to the specified date.
 type DateEqualsValidator struct {
 	DateComparisonValidator
@@ -142,14 +142,14 @@ func (v *DateEqualsValidator) Validate(ctx *Context) bool {
 // Name returns the string name of the validator.
 func (v *DateEqualsValidator) Name() string { return "date_equals" }
 
-// DateEquals the field under validation must be a date (`time.Time`) equal to the given date.
+// DateEquals the field under validation must be a date ([time.Time]) equal to the given date.
 func DateEquals(date time.Time) *DateEqualsValidator {
 	return &DateEqualsValidator{Date: date}
 }
 
 //------------------------------
 
-// DateEqualsFieldValidator validates the field under validation must be a date (`time.Time`)
+// DateEqualsFieldValidator validates the field under validation must be a date ([time.Time])
 // equal to all the other dates matched by the specified path.
 type DateEqualsFieldValidator struct {
 	DateFieldComparisonValidator
@@ -165,7 +165,7 @@ func (v *DateEqualsFieldValidator) Validate(ctx *Context) bool {
 // Name returns the string name of the validator.
 func (v *DateEqualsFieldValidator) Name() string { return "date_equals" }
 
-// DateEqualsField the field under validation must be a date (`time.Time`) equal to the date field identified
+// DateEqualsField the field under validation must be a date ([time.Time]) equal to the date field identified
 // by the given path.
 func DateEqualsField(path string) *DateEqualsFieldValidator {
 	p, err := walk.Parse(path)

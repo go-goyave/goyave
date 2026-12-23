@@ -57,13 +57,15 @@ type Config[ORMCfg ORMConfig[ORMCfg]] struct {
 	// Recommended default value is 0.
 	MaxIdleTime int
 	// DefaultReadQueryTimeoutMs the maximum execution time for read queries (in milliseconds).
+	// A value of 0 disables the timeout mechanism.
 	// Recommended default value is 20000ms.
 	DefaultReadQueryTimeoutMs int
 	// DefaultWriteQueryTimeoutMs the maximum execution time for write queries (in milliseconds).
+	// A value of 0 disables the timeout mechanism.
 	// Recommended default value is 40000ms.
 	DefaultWriteQueryTimeoutMs int
 
-	// Debug true to log all queries.
+	// Debug true to log all queries. Defaults to `true`.
 	Debug bool
 }
 

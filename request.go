@@ -15,23 +15,23 @@ import (
 )
 
 type (
-	// ExtraBodyValidationRules the key used in `Context.Extra` to
+	// ExtraBodyValidationRules the key used in [Request.Extra] to
 	// store the body validation rules.
 	ExtraBodyValidationRules struct{}
 
-	// ExtraQueryValidationRules the key used in `Context.Extra` to
+	// ExtraQueryValidationRules the key used in [Request.Extra] to
 	// store the query validation rules.
 	ExtraQueryValidationRules struct{}
 
-	// ExtraValidationError the key used in `Context.Extra` to
+	// ExtraValidationError the key used in [Request.Extra] to
 	// store the body validation errors.
 	ExtraValidationError struct{}
 
-	// ExtraQueryValidationError the key used in `Context.Extra` to
+	// ExtraQueryValidationError the key used in [Request.Extra] to
 	// store the query validation errors.
 	ExtraQueryValidationError struct{}
 
-	// ExtraParseError the key used in `Context.Extra` to
+	// ExtraParseError the key used in [Request.Extra] to
 	// store specific parsing errors.
 	ExtraParseError struct{}
 )
@@ -64,7 +64,7 @@ type Request struct {
 	//
 	// The keys must be comparable and should not be of type
 	// string or any other built-in type to avoid collisions.
-	// To avoid allocating when assigning to an `interface{}`, context keys often have
+	// To avoid allocating when assigning to a `any`, context keys often have
 	// concrete type `struct{}`. Alternatively, exported context key variables' static
 	// type should be a pointer or interface.
 	Extra       map[any]any
@@ -80,7 +80,10 @@ var requestPool = sync.Pool{
 }
 
 // NewRequest create a new Request from the given raw http request.
-// Initializes Now with the current time and Extra with a non-nil map.
+// Initializes [Request.Now] with the zero time and [Request.Extra] with a non-nil map.
+//
+// The given [*http.Request.Body] is wrapped with a custom reader allowing the framework to
+// count the request's body size when read.
 func NewRequest(httpRequest *http.Request) *Request {
 	req := requestPool.Get().(*Request)
 	req.reset(httpRequest)
@@ -114,7 +117,7 @@ func makeCleanRequest(httpRequest *http.Request, startTime time.Time, route *Rou
 }
 
 // Request return the raw http request.
-// Prefer using the "goyave.Request" accessors.
+// Prefer using the [Request] accessors.
 func (r *Request) Request() *http.Request {
 	return r.httpRequest
 }
@@ -216,11 +219,10 @@ func (r *Request) Body() io.ReadCloser {
 
 // Context returns the request's context. To change the context, use [Request.WithContext].
 //
-// The returned context is always non-nil; it defaults to the
-// background context.
+// The returned context is always non-nil; it defaults to the background context.
 //
 // The context is canceled when the client's connection closes, the request is canceled (with HTTP/2),
-// or when the `ServeHTTP` method returns (after the finalization step of the request lifecycle).
+// or when the [Router.ServeHTTP] method returns (after the finalization step of the request lifecycle).
 func (r *Request) Context() context.Context {
 	return r.httpRequest.Context()
 }
@@ -244,7 +246,7 @@ func (r *Request) BodySize() int64 {
 	return reader.size.Load()
 }
 
-// lazyCountReader wrapper around request.Body to lazily count the request's body size.
+// lazyCountReader wrapper around [http.Request.Body] to lazily count the request's body size.
 // In the case of a hijack, the reported size will be the amount of bytes read before the hijack.
 type lazyCountReader struct {
 	io.ReadCloser

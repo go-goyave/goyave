@@ -188,7 +188,7 @@ func TestPaginator(t *testing.T) {
 			WillReturnError(fmt.Errorf("not_a_column does not exist on table test_articles"))
 		mock.ExpectRollback()
 
-		err := p.Find() // updatePageInfo is called because the page info is not called yet
+		err := p.Find() // updatePageInfo is called because the page info is not loaded yet
 		require.Error(t, err)
 		assert.False(t, p.loadedPageInfo)
 	})

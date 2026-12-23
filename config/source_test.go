@@ -55,7 +55,7 @@ func TestSource(t *testing.T) {
 
 	t.Run("FromFile", func(t *testing.T) {
 		fs := &osfs.FS{}
-		src := FromFile(fs, "custom.json", UnsmarshalReadJSON())
+		src := FromFile(fs, "custom.json", UnmarshalReadJSON())
 		fileSrc, ok := src.(*fileSource)
 		require.True(t, ok)
 
@@ -73,7 +73,7 @@ func TestSource(t *testing.T) {
 
 		t.Run("ENOENT", func(t *testing.T) {
 			fs := &osfs.FS{}
-			src := FromFile(fs, "notafile.json", UnsmarshalReadJSON())
+			src := FromFile(fs, "notafile.json", UnmarshalReadJSON())
 			result, err := src.Read()
 			assert.Nil(t, result)
 			assert.ErrorContains(t, err, "no such file")
@@ -83,7 +83,7 @@ func TestSource(t *testing.T) {
 	t.Run("FromReader", func(t *testing.T) {
 		buf := bytes.NewBuffer(embedCustomJSON)
 
-		src := FromReader(buf, UnsmarshalReadJSON())
+		src := FromReader(buf, UnmarshalReadJSON())
 
 		readerSrc, ok := src.(*readerSource)
 		require.True(t, ok)
@@ -99,7 +99,7 @@ func TestSource(t *testing.T) {
 			f, err := os.Open("custom.json")
 			require.NoError(t, err)
 			t.Cleanup(func() { _ = f.Close() })
-			src := FromReader(f, UnsmarshalReadJSON())
+			src := FromReader(f, UnmarshalReadJSON())
 
 			result, err := src.Read()
 			require.NoError(t, err)
@@ -108,7 +108,7 @@ func TestSource(t *testing.T) {
 	})
 
 	t.Run("FromBytes", func(t *testing.T) {
-		src := FromBytes(embedCustomJSON, UnsmarshalJSON())
+		src := FromBytes(embedCustomJSON, UnmarshalJSON())
 
 		bytesSrc, ok := src.(*bytesSource)
 		require.True(t, ok)
@@ -123,7 +123,7 @@ func TestSource(t *testing.T) {
 }
 
 func TestUnmarshalReadAll(t *testing.T) {
-	fn := UnsmarshalReadAll(UnsmarshalJSON())
+	fn := UnmarshalReadAll(UnmarshalJSON())
 	buf := bytes.NewBufferString(`{"str": "value"}`)
 
 	res := map[string]any{}

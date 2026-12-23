@@ -51,7 +51,7 @@ func MIME(mimeTypes ...string) *MIMEValidator {
 
 //------------------------------
 
-// ImageMIMETypes MIME types accepted by `ImageValidator`.
+// ImageMIMETypes MIME types accepted by [ImageValidator].
 var ImageMIMETypes = []string{"image/jpeg", "image/png", "image/gif", "image/bmp", "image/svg+xml", "image/webp"}
 
 // ImageValidator validates the field under validation must be an image file.
@@ -66,7 +66,7 @@ func (v *ImageValidator) Name() string { return "image" }
 // Image the field under validation must be an image file.
 // Multi-files are supported (all files must satisfy the criteria).
 //
-// Accepted MIME types are defined by `ImageMIMETypes`.
+// Accepted MIME types are defined by [ImageMIMETypes].
 func Image() *ImageValidator {
 	return &ImageValidator{MIMETypes: ImageMIMETypes}
 }

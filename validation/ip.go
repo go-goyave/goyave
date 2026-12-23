@@ -4,7 +4,7 @@ import "net"
 
 // IPValidator the field under validation must be a string representing
 // a valid IPv4 or IPv6.
-// If validation passes, the value is converted to `net.IP`.
+// If validation passes, the value is converted to [net.IP].
 type IPValidator struct{ BaseValidator }
 
 // Validate checks the field under validation satisfies this validator's criteria.
@@ -35,7 +35,7 @@ func (v *IPValidator) IsType() bool { return true }
 
 // IP the field under validation must be a string representing
 // a valid IPv4 or IPv6.
-// If validation passes, the value is converted to `net.IP`.
+// If validation passes, the value is converted to [net.IP].
 func IP() *IPValidator {
 	return &IPValidator{}
 }
@@ -44,7 +44,7 @@ func IP() *IPValidator {
 
 // IPv4Validator the field under validation must be a string representing
 // a valid IPv4.
-// If validation passes, the value is converted to `net.IP`.
+// If validation passes, the value is converted to [net.IP].
 type IPv4Validator struct{ IPValidator }
 
 // Validate checks the field under validation satisfies this validator's criteria.
@@ -59,7 +59,7 @@ func (v *IPv4Validator) Validate(ctx *Context) bool {
 func (v *IPv4Validator) Name() string { return "ipv4" }
 
 // IPv4 the field under validation must be a string representing a valid IPv4.
-// If validation passes, the value is converted to `net.IP`.
+// If validation passes, the value is converted to [net.IP].
 func IPv4() *IPv4Validator {
 	return &IPv4Validator{}
 }
@@ -68,7 +68,7 @@ func IPv4() *IPv4Validator {
 
 // IPv6Validator the field under validation must be a string representing
 // a valid IPv6.
-// If validation passes, the value is converted to `net.IP`.
+// If validation passes, the value is converted to [net.IP].
 type IPv6Validator struct{ IPValidator }
 
 // Validate checks the field under validation satisfies this validator's criteria.
@@ -83,7 +83,7 @@ func (v *IPv6Validator) Validate(ctx *Context) bool {
 func (v *IPv6Validator) Name() string { return "ipv6" }
 
 // IPv6 the field under validation must be a string representing a valid IPv6.
-// If validation passes, the value is converted to `net.IP`.
+// If validation passes, the value is converted to [net.IP].
 func IPv6() *IPv6Validator {
 	return &IPv6Validator{}
 }

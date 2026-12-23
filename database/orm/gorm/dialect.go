@@ -13,6 +13,14 @@ var (
 	dialects = map[string]Dialect{}
 )
 
+// Dialect function creating a [gorm.Dialector] from a raw SQL connection
+// opened by the framework.
+//
+//	func Open(conn gorm.ConnPool) gorm.Dialector {
+//		return postgres.New(postgres.Config{
+//			Conn:                 conn,
+//		})
+//	}
 type Dialect func(conn gorm.ConnPool) gorm.Dialector
 
 // RegisterDialect register a GORM [Dialect]. Panics if a dialect with that name is already registered.

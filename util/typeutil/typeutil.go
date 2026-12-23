@@ -11,6 +11,8 @@ import (
 //
 // By default, field names matching is case-insensitive. If you want to change this
 // behavior, pass the option [json.MatchCaseInsensitiveNames] with a `false` value.
+//
+// If the type already matches, the input is returned directly.
 func Convert[T any](data any, opts ...json.Options) (T, error) {
 	if v, ok := data.(T); ok {
 		return v, nil
@@ -33,6 +35,8 @@ func Convert[T any](data any, opts ...json.Options) (T, error) {
 //
 // By default, field names matching is case-insensitive. If you want to change this
 // behavior, pass the option [json.MatchCaseInsensitiveNames] with a `false` value.
+//
+// If the type already matches, the input is returned directly.
 func MustConvert[T any](data any, opts ...json.Options) T {
 	res, err := Convert[T](data, opts...)
 	if err != nil {
@@ -44,7 +48,7 @@ func MustConvert[T any](data any, opts ...json.Options) T {
 // Copy deep-copy a DTO's non-zero fields to the given model. The model is updated in-place and returned.
 // Field names are matched in a case sensitive way.
 // If you need to copy a zero-value (empty string, `false`, 0, etc) into the destination model, your DTO
-// can take advantage of `typeutil.Undefined`.
+// can take advantage of [Undefined].
 // Panics if an error occurs.
 func Copy[T, D any](model *T, dto D) *T {
 	err := copier.CopyWithOption(model, dto, copier.Option{IgnoreEmpty: true, DeepCopy: true, CaseSensitive: true})

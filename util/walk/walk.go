@@ -22,7 +22,7 @@ const (
 	PathTypeElement PathType = iota
 
 	// PathTypeArray the explored element is used as an array and not a final element.
-	// All elements in the array will be explored using the next Path.
+	// All elements in the array will be explored using the next [Path].
 	PathTypeArray
 
 	// PathTypeObject the explored element is used as an object (`map[string]any`)
@@ -33,7 +33,7 @@ const (
 const (
 	// Found indicates the element could be found.
 	Found FoundType = iota
-	// ParentNotFound indicates one of the parents of the element could no be found.
+	// ParentNotFound indicates one of the parents of the element could not be found.
 	ParentNotFound
 	// ElementNotFound indicates all parents of the element were found but the element
 	// itself could not.
@@ -72,7 +72,7 @@ var (
 
 // Path allows for complex untyped data structure exploration.
 // An instance of this structure represents a step in exploration.
-// Items NOT having `PathTypeElement` as a `Type` are expected to have a non-nil `Next`.
+// Items NOT having [PathTypeElement] as a [Path.Type] are expected to have a non-nil [Path.Next].
 type Path struct {
 	Next  *Path
 	Index *int
@@ -84,7 +84,7 @@ type Path struct {
 type Context struct {
 	Value  any
 	Parent any       // Either map[string]any or a slice
-	Path   *Path     // Exact Path to the current element
+	Path   *Path     // Exact [Path] to the current element
 	Name   string    // Name of the current element
 	Index  int       // If parent is a slice, the index of the current element in the slice, else -1
 	Found  FoundType // True if the path could not be completely explored
@@ -103,7 +103,7 @@ func (c *Context) Break() {
 // Only `map[string]any` and n-dimensional slices parents are supported.
 // The given "f" function is executed for each final element matched. If the path
 // cannot be completed because the step's name doesn't exist in the currently explored map,
-// the function will be executed as well, with a the `Context`'s `NotFound` field set to `true`.
+// the function will be executed as well, with a the [Context.Found] of [ParentNotFound] or [ElementNotFound] for slices.
 func (p *Path) Walk(currentElement any, f func(*Context)) {
 	trackPath := &Path{
 		Name: p.Name,
@@ -251,8 +251,8 @@ func newNotFoundContext(parent any, path *Path, name *string, index int, found F
 
 // First returns the first final element matched by the Path.
 // Note that the returned Context may indicate that the value could
-// not be found, so you should always check `Context.Found` before using
-// `Context.Value`.
+// not be found, so you should always check [Context.Found] before using
+// [Context.Value].
 //
 // Bear in mind that map iteration order is not guaranteed. Using paths containing
 // wildcards `*` will not always yield the same result.
@@ -277,8 +277,7 @@ func (p *Path) HasArray() bool {
 	return false
 }
 
-// LastParent returns the last step in the path that is not a PathTypeElement, excluding
-// the first step in the path, or nil.
+// LastParent returns the last step in the path that is not a [PathTypeElement], or nil.
 func (p *Path) LastParent() *Path {
 	step := p
 	for step != nil {
@@ -335,12 +334,12 @@ func (p *Path) Truncate(depth uint) *Path {
 	return clone
 }
 
-// Clone returns a deep clone of this Path.
+// Clone returns a deep clone of this [Path].
 func (p *Path) Clone() *Path {
 	clone := &Path{
-		Name:  p.Name,
+		Name:  p.Name, // FIXME if not nil, copy the value
 		Type:  p.Type,
-		Index: p.Index,
+		Index: p.Index, // FIXME if not nil, copy the value
 	}
 	if p.Next != nil {
 		clone.Next = p.Next.Clone()
@@ -354,13 +353,13 @@ func (p *Path) IsWildcard() bool {
 	return p.Name == wildcard
 }
 
-// String returns a string representation of the Path.
+// String returns a string representation of the [Path].
 // The result contains the escape characters, if any.
 func (p *Path) String() string {
 	return p.toString(true)
 }
 
-// UnescapedString returns a string representation of the Path
+// UnescapedString returns a string representation of the [Path]
 // without the escape characters.
 func (p *Path) UnescapedString() string {
 	return p.toString(false)
@@ -400,7 +399,7 @@ func Unescape(path string) string {
 	return removeEscapeChars(path)
 }
 
-// setAllMissingIndexes set Index to -1 for all `PathTypeArray` steps in this path.
+// setAllMissingIndexes set Index to -1 for all [PathTypeArray] steps in this path.
 func (p *Path) setAllMissingIndexes() {
 	i := -1
 	for step := p; step != nil; step = step.Next {
@@ -410,14 +409,14 @@ func (p *Path) setAllMissingIndexes() {
 	}
 }
 
-// Parse transform given path string representation into usable Path.
+// Parse transform given path string representation into usable [Path].
 //
 // The wildcard `*` can be used to match all keys of an object. It is only effective
 // if it is an entire path segment. For example, the `*` in `field*name` won't be
 // considered a wildcard and only the literal field will match.
 //
-// Special characters defined in the `Escape` map (by default `*`, `[`, `]`, `.` and `\`)
-// can be escaped using a backslack `\`.
+// Special characters defined in the [EscapeChars] map (by default `*`, `[`, `]`, `.` and `\`)
+// can be escaped using a backslash `\`.
 //
 // Example paths:
 //
@@ -495,7 +494,7 @@ func Parse(p string) (*Path, error) {
 	return rootPath, nil
 }
 
-// MustParse is the same as `Parse` but panics if there is an error.
+// MustParse is the same as [Parse] but panics if there is an error.
 func MustParse(p string) *Path {
 	path, err := Parse(p)
 	if err != nil {

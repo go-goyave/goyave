@@ -14,12 +14,12 @@ import (
 // All structures used in configuration must implement this interface so
 // their content can be validated when loaded.
 //
-// The main configuration structure is also considered a root `Section`.
+// The main configuration structure is also considered a root [Section].
 //
 // All sections should be validated as objects.
 //
-// If the Section contains sub-sections, it should generate its validation RuleSet
-// using the sub-sections `RuleSet()` implementation so nested sections are also
+// If the Section contains sub-sections, it should generate its [validation.RuleSet]
+// using the sub-sections [Section.RuleSet] implementation so nested sections are also
 // correctly validated.
 //
 //	type CustomConfig struct {
@@ -68,11 +68,11 @@ type Section interface {
 	RuleSet() validation.RuleSet
 }
 
-// DefaultValuer can be optionally implemented by `Section` implementations
+// DefaultValuer can be optionally implemented by [Section] implementations
 // to provide default configuration values.
 // Type T should be equal to the implementation's own type.
 //
-// If the Section contains sub-sections, it should call the sub-sections' `Default()`
+// If the [Section] contains sub-sections, it should call the sub-sections' [DefaultValuer.Default]
 // method as well in order to correctly populate the nested default values.
 //
 //	type MyConfig struct {
@@ -101,12 +101,13 @@ type DefaultValuer[T Section] interface {
 }
 
 // Load and validate configuration from one or multiple sources.
+// If no source is given, uses [Default].
 //
 //	//go:embed config.json
 //	var embedCfgJSON []byte
 //
 //	logger := slogx.New(slogx.NewHandler(true, os.Stderr))
-//	cfg, err := Load[CustomConfig](context.Background(), config.FromBytes(embedCfgJSON, config.UnsmarshalJSON()))
+//	cfg, err := Load[CustomConfig](context.Background(), config.FromBytes(embedCfgJSON, config.UnmarshalJSON()))
 //
 //	if err != nil {
 //		logger.Error(err)
@@ -115,7 +116,7 @@ type DefaultValuer[T Section] interface {
 //
 // Type T should not be a pointer.
 //
-//   - First, an empty struct of type T is initialized. If it implements `DefaultValuer[T]`,
+//   - First, an empty struct of type T is initialized. If it implements [DefaultValuer][T],
 //     the default values are loaded from there.
 //   - All given sources are read sequentially and merged into the default values.
 //   - The result is validated using T's rule set and converted to the expected struct type `*T`.
@@ -160,7 +161,8 @@ type DefaultValuer[T Section] interface {
 //
 // Validation occurs only once on the result of all merges.
 //
-// The returned error can be of type [*validation.Errors].
+// The returned error can be of type [*validation.Errors]. Returned errors are wrapped with [errwrap.New].
+// If you need to check the [*validation.Errors], use [errors.AsType].
 func Load[T Section](ctx context.Context, sources ...Source) (*T, error) {
 	if len(sources) == 0 {
 		sources = []Source{Default()}
@@ -216,7 +218,7 @@ func LoadDefault() *Base {
 // mapMerge recursively merges src into dst.
 // If src isn't a map, returns immediately.
 // This preserves explicitly-provided zero values that would be otherwise
-// mishandled with typeutil.Copy.
+// mishandled with [typeutil.Copy].
 func mapMerge(dst map[string]any, src any) any {
 	srcMap, ok := src.(map[string]any)
 	if !ok {

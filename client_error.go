@@ -7,7 +7,7 @@ import (
 
 // ClientError represents an error caused by the client at the origin of the request.
 //
-// These errors should not be wrapped using the `errwrap` package since they are not
+// These errors should not be wrapped using the [goyave.dev/goyave/v6/util/errwrap] package since they are not
 // server errors and only need to result in a 4xx response.
 // Wrapping them doesn't break the functionality, it just wastes processing time used for
 // stackframe collection.
@@ -21,7 +21,7 @@ import (
 type ClientError interface {
 	error
 
-	// Message returns a human-readable, safe to expose string (often generated using the `lang` package).
+	// Message returns a human-readable, safe to expose string (often generated using the [goyave.dev/goyave/v6/lang] package).
 	// This message will be written in the response.
 	//
 	// If an empty string is returned, only the response status is set in the response and no body is written directly.

@@ -23,10 +23,10 @@ var (
 	ErrNotParentContext = errors.New("testutil.Session: cannot create a child session with an unrelated context. Parent context should be the context or a child context of the parent session")
 )
 
-// ctxKey the key used to store the `*Session` into a context value.
+// ctxKey the key used to store the [*Session] into a context value.
 type ctxKey struct{}
 
-// Session is an advanced mock for the `session.Session` interface. This implementation is designed to
+// Session is an advanced mock for the [session.Session] interface. This implementation is designed to
 // provide a realistic, observable transaction system and help identify incorrect usage.
 //
 // Each transaction created with this implementation has a cancellable context created from its parent.
@@ -37,11 +37,11 @@ type ctxKey struct{}
 // or the other way around.
 //
 // For nested transactions, all child sessions should be ended (committed or rolled back) before the parent can be ended.
-// Moreover, the context given on `Begin()` should be the context or a child context of the parent session.
+// Moreover, the context given on [session.Session.Begin] should be the context or a child context of the parent session.
 //
 // A child session cannot be created or committed if its parent context is done.
 //
-// The root transaction cannot be committed or rolledback. This helps detecting cases where your codes
+// The root transaction cannot be committed or rolled back. This helps detecting cases where your codes
 // uses the root session without creating a child session.
 //
 // This implementation is not meant to be used concurrently. You should create a new instance for each test.
@@ -52,7 +52,7 @@ type Session struct {
 	status   atomic.Uint32
 }
 
-// NewTestSession create a new root session with the `context.Background()`.
+// NewTestSession create a new root session with the [context.Background].
 func NewTestSession() *Session {
 	return &Session{
 		ctx:      context.Background(),
@@ -95,7 +95,7 @@ func (s *Session) Begin(ctx context.Context) (session.Session, error) {
 }
 
 // Transaction executes a transaction. If the given function returns an error, the transaction
-// is rolled back. Otherwise it is automatically committed before `Transaction()` returns.
+// is rolled back. Otherwise it is automatically committed before [session.Session.Transaction] returns.
 // The underlying transaction mechanism is injected into the context as a value.
 func (s *Session) Transaction(ctx context.Context, f func(context.Context) error) error {
 	tx, err := s.Begin(ctx)
@@ -111,10 +111,10 @@ func (s *Session) Transaction(ctx context.Context, f func(context.Context) error
 	return errwrap.New(tx.Commit())
 }
 
-// Rollback the transaction. For this test utility, it only sets the sessions status to `SessionRollbedBack`.
-// If the session status is not `testutil.SessionCreated`, returns `testutil.ErrSessionEnded`.
+// Rollback the transaction. For this test utility, it only sets the sessions status to [SessionRolledBack].
+// If the session status is not [SessionCreated], returns [ErrSessionEnded].
 //
-// It is not possible to roll back the root session. In this case, `testutil.ErrEndRootSession` is returned.
+// It is not possible to roll back the root session. In this case, [ErrEndRootSession] is returned.
 //
 // This action is final.
 func (s *Session) Rollback() error {
@@ -132,10 +132,10 @@ func (s *Session) Rollback() error {
 	return nil
 }
 
-// Commit the transaction. For this test utility, it only sets the sessions status to `SessionCommitted`.
-// If the session status is not `testutil.SessionCreated`, returns `testutil.ErrSessionEnded`.
+// Commit the transaction. For this test utility, it only sets the sessions status to [SessionCommitted].
+// If the session status is not [SessionCreated], returns [ErrSessionEnded].
 //
-// It is not possible to commit the root session. In this case, `testutil.ErrEndRootSession` is returned.
+// It is not possible to commit the root session. In this case, [ErrEndRootSession] is returned.
 //
 // This action is final.
 func (s *Session) Commit() error {
@@ -164,8 +164,8 @@ func (s *Session) Context() context.Context {
 	return s.ctx
 }
 
-// Status returns the session status. The value will be equal to `testutil.SessionCreated`,
-// `testutil.SessionCommitted` or `testutil.SessionRolledBack`.
+// Status returns the session status. The value will be equal to [SessionCreated],
+// [SessionCommitted] or [SessionRolledBack].
 func (s *Session) Status() uint32 {
 	return s.status.Load()
 }
@@ -173,7 +173,7 @@ func (s *Session) Status() uint32 {
 // Children returns the direct child sessions. You can use the returned values for your test assertions.
 // The returned values are sorted in the order in which the child transactions were started.
 //
-// To access nested transactions, call `Children()` on the returned values.
+// To access nested transactions, call [Session.Children] on the returned values.
 //
 // This method always returns a non-nil value but can return an empty slice.
 func (s *Session) Children() []*Session {

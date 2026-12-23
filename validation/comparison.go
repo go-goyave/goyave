@@ -7,7 +7,7 @@ import (
 	"goyave.dev/goyave/v6/util/walk"
 )
 
-// ComparisonValidator validates the field under validation is greater than field identified
+// ComparisonValidator validates the field under validation size against the size of the field identified
 // by the given path. Mixed types are supported, meaning you can use this rule for the following (non-exhaustive) cases:
 //   - Compare the length of two strings
 //   - Compare the value of two numeric fields
@@ -89,7 +89,7 @@ func (v *ComparisonValidator) MessagePlaceholders(c *Context) []string {
 //------------------------------
 
 // GreaterThanValidator validates the field under validation is greater than the field identified
-// by the given path. See `ComparisonValidator` for more details.
+// by the given path. See [ComparisonValidator] for more details.
 type GreaterThanValidator struct {
 	ComparisonValidator
 }
@@ -122,8 +122,8 @@ func GreaterThan(path string) *GreaterThanValidator {
 
 //------------------------------
 
-// GreaterThanEqualValidator validates the field under validation is greater than the field identified
-// by the given path. See `ComparisonValidator` for more details.
+// GreaterThanEqualValidator validates the field under validation is greater or equal to the field identified
+// by the given path. See [ComparisonValidator] for more details.
 type GreaterThanEqualValidator struct {
 	ComparisonValidator
 }
@@ -157,7 +157,7 @@ func GreaterThanEqual(path string) *GreaterThanEqualValidator {
 //------------------------------
 
 // LowerThanValidator validates the field under validation is lower than the field identified
-// by the given path. See `ComparisonValidator` for more details.
+// by the given path. See [ComparisonValidator] for more details.
 type LowerThanValidator struct {
 	ComparisonValidator
 }
@@ -191,7 +191,7 @@ func LowerThan(path string) *LowerThanValidator {
 //------------------------------
 
 // LowerThanEqualValidator validates the field under validation is lower or equal to the field identified
-// by the given path. See `ComparisonValidator` for more details.
+// by the given path. See [ComparisonValidator] for more details.
 type LowerThanEqualValidator struct {
 	ComparisonValidator
 }

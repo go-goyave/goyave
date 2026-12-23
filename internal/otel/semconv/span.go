@@ -24,7 +24,7 @@ var methods = map[string]attribute.KeyValue{
 }
 
 func SpanAttrs(request *http.Request, route string) []attribute.KeyValue {
-	attrs := make([]attribute.KeyValue, 0, 13) // Max possible length
+	attrs := make([]attribute.KeyValue, 0, 15) // Max possible length
 	Method(request.Method, &attrs)
 	Route(route, &attrs)
 	ServerAddress(request, &attrs)

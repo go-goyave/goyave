@@ -8,7 +8,7 @@ import (
 	"goyave.dev/goyave/v6/util/walk"
 )
 
-// AfterValidator validates the field under validation must be a date (`time.Time`) before
+// AfterValidator validates the field under validation must be a date ([time.Time]) after
 // the specified date.
 type AfterValidator struct {
 	DateComparisonValidator
@@ -24,14 +24,14 @@ func (v *AfterValidator) Validate(ctx *Context) bool {
 // Name returns the string name of the validator.
 func (v *AfterValidator) Name() string { return "after" }
 
-// After the field under validation must be a date (`time.Time`) before the given date.
+// After the field under validation must be a date ([time.Time]) after the given date.
 func After(date time.Time) *AfterValidator {
 	return &AfterValidator{Date: date}
 }
 
 //------------------------------
 
-// AfterEqualValidator validates the field under validation must be a date (`time.Time`) after
+// AfterEqualValidator validates the field under validation must be a date ([time.Time]) after
 // or equal to the specified date.
 type AfterEqualValidator struct {
 	DateComparisonValidator
@@ -47,14 +47,14 @@ func (v *AfterEqualValidator) Validate(ctx *Context) bool {
 // Name returns the string name of the validator.
 func (v *AfterEqualValidator) Name() string { return "after_equal" }
 
-// AfterEqual the field under validation must be a date (`time.Time`) after or equal to the given date.
+// AfterEqual the field under validation must be a date ([time.Time]) after or equal to the given date.
 func AfterEqual(date time.Time) *AfterEqualValidator {
 	return &AfterEqualValidator{Date: date}
 }
 
 //------------------------------
 
-// AfterFieldValidator validates the field under validation must be a date (`time.Time`) before
+// AfterFieldValidator validates the field under validation must be a date ([time.Time]) after
 // all the other dates matched by the specified path.
 type AfterFieldValidator struct {
 	DateFieldComparisonValidator
@@ -70,7 +70,7 @@ func (v *AfterFieldValidator) Validate(ctx *Context) bool {
 // Name returns the string name of the validator.
 func (v *AfterFieldValidator) Name() string { return "after" }
 
-// AfterField the field under validation must be a date (`time.Time`) before the date field identified
+// AfterField the field under validation must be a date ([time.Time]) after the date field identified
 // by the given path.
 func AfterField(path string) *AfterFieldValidator {
 	p, err := walk.Parse(path)
@@ -82,7 +82,7 @@ func AfterField(path string) *AfterFieldValidator {
 
 //------------------------------
 
-// AfterEqualFieldValidator validates the field under validation must be a date (`time.Time`) after
+// AfterEqualFieldValidator validates the field under validation must be a date ([time.Time]) after
 // or equal to all the other dates matched by the specified path.
 type AfterEqualFieldValidator struct {
 	DateFieldComparisonValidator
@@ -98,7 +98,7 @@ func (v *AfterEqualFieldValidator) Validate(ctx *Context) bool {
 // Name returns the string name of the validator.
 func (v *AfterEqualFieldValidator) Name() string { return "after_equal" }
 
-// AfterEqualField the field under validation must be a date (`time.Time`) after or equal to the date field identified
+// AfterEqualField the field under validation must be a date ([time.Time]) after or equal to the date field identified
 // by the given path.
 func AfterEqualField(path string) *AfterEqualFieldValidator {
 	p, err := walk.Parse(path)

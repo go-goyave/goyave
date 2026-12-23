@@ -61,9 +61,10 @@ func (l Logger) Error(ctx context.Context, msg string, data ...any) {
 }
 
 // Trace SQL logs at
+//   - [slog.LevelDebug] for normal queries
 //   - [slog.LevelInfo]
 //   - [slog.LevelWarn] if the query is slow
-//   - [slog.LevelError] if the given error is not nil
+//   - [slog.LevelError] if the given error is not nil. Not found errors are not logged as errors.
 func (l Logger) Trace(ctx context.Context, begin time.Time, fc func() (sql string, rowsAffected int64), err error) {
 	elapsed := time.Since(begin)
 

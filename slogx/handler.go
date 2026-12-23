@@ -38,7 +38,7 @@ var (
 type DevModeHandlerOptions struct {
 	// Level reports the minimum record level that will be logged.
 	// The handler discards records with lower levels.
-	// If Level is nil, the handler assumes `LevelInfo`.
+	// If Level is nil, the handler assumes [slog.LevelInfo].
 	// The handler calls [slog.Level.Level] for each record processed;
 	// to adjust the minimum level dynamically, use a [slog.LevelVar].
 	Level slog.Leveler

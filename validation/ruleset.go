@@ -35,15 +35,15 @@ type Validator interface {
 	// The language entry used will be "validation.rules.rulename.type"
 	IsTypeDependent() bool
 
-	// IsType returns true if the validator if a type validator.
+	// IsType returns true if the validator is a type validator.
 	// A type validator checks if a field has a certain type
 	// and can convert the raw value to a value fitting. For example, the UUID
 	// validator is a type validator because it takes a string as input, checks if it's a
-	// valid UUID and converts it to a `uuid.UUID`.
+	// valid UUID and converts it to a [uuid.UUID].
 	IsType() bool
 
 	// MessagePlaceholders returns an associative slice of placeholders and their replacement.
-	// This is use to generate the validation error message. An empty slice can be returned.
+	// This is used to generate the validation error message. An empty slice can be returned.
 	// See [lang.Language.Get] for more details.
 	MessagePlaceholders(ctx *Context) []string
 
@@ -52,7 +52,7 @@ type Validator interface {
 }
 
 // BaseValidator composable structure that implements the basic functions required to
-// satisfy the `Validator` interface.
+// satisfy the [Validator] interface.
 type BaseValidator struct {
 	messageOverride string
 }
@@ -83,7 +83,7 @@ func WithMessage[V Validator](v V, langEntry string) V {
 }
 
 // FieldRulesConverter types implementing this interface define their behavior
-// when converting a `FieldRules` to `Rules`. This enables rule sets composition.
+// when converting a [FieldRules] to [Rules]. This enables rule sets composition.
 type FieldRulesConverter interface {
 	convert(path string, field *FieldRules, prefixDepth uint) Rules
 }
@@ -97,8 +97,8 @@ func (l List) convert(path string, field *FieldRules, prefixDepth uint) Rules {
 	return Rules{f}
 }
 
-// FieldRules structure associating a path (see `walk.Path`) identifying a field
-// with a `FieldRulesApplier` (a `List` of rules or another `RuleSet` via composition).
+// FieldRules structure associating a path (see [walk.Path]) identifying a field
+// with a [FieldRulesConverter] (a [List] of rules or another [RuleSet] via composition).
 type FieldRules struct {
 	Rules FieldRulesConverter
 	Path  string

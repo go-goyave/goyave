@@ -3,7 +3,7 @@ package testutil
 import (
 	"bytes"
 	"context"
-	"encoding/json"
+	"encoding/json/v2"
 	"io"
 	"io/fs"
 	"math"
@@ -48,16 +48,14 @@ type Options struct {
 	goyave.Options
 }
 
-// TestServer extension of `goyave.Server` providing useful functions for testing.
+// TestServer extension of [goyave.Server] providing useful functions for testing.
 type TestServer struct {
 	*goyave.Server
 }
 
 // NewTestServer creates a new server using the given options.
-// If not nil, the given `routeRegistrer` function is called to register
-// routes without starting the server.
 //
-// By default, if no `Config` is given in the options, the default [config.Base] is loaded.
+// By default, if no [Options.Config] is given, the default [config.Base] is loaded.
 // The port is replaced with 0 for auto assignment, which allows parallel tests with different
 // instances of [TestServer].
 //
@@ -91,7 +89,7 @@ func NewTestServer(t *testing.T, opts Options) *TestServer {
 	return s
 }
 
-// TestRequest execute a request by calling the root Router's `ServeHTTP()` implementation.
+// TestRequest execute a request by calling the root [goyave.Router.ServeHTTP] implementation.
 func (s *TestServer) TestRequest(request *http.Request) *http.Response {
 	recorder := httptest.NewRecorder()
 	request = request.WithContext(s.Context())
@@ -105,7 +103,8 @@ func (s *TestServer) TestRequest(request *http.Request) *http.Response {
 //
 // The request will go through the entire lifecycle like a regular request.
 //
-// The given request is cloned. If the middleware alters the request object, these changes won't be reflected on the input request.
+// The given request is shallow-cloned. If the middleware alters the request object, these changes won't be reflected on the input request,
+// unless it's a map ([goyave.Request.Extra], [goyave.Request.Query], [goyave.Request.RouteParams], ...)
 // You can do your assertions inside the `procedure`.
 func (s *TestServer) TestMiddleware(middleware goyave.Middleware, request *goyave.Request, procedure goyave.Handler) *http.Response {
 	recorder := httptest.NewRecorder()
@@ -135,8 +134,8 @@ func FindRootDirectory() string {
 	return directory
 }
 
-// NewTestRequest create a new `goyave.Request` with an underlying HTTP request created
-// usin the `httptest` package.
+// NewTestRequest create a new [goyave.Request] with an underlying HTTP request created
+// using the [httptest] package.
 func NewTestRequest(ctx context.Context, method, uri string, body io.Reader) *goyave.Request {
 	req := httptest.NewRequestWithContext(ctx, method, uri, body)
 	request := goyave.NewRequest(req)
@@ -144,8 +143,8 @@ func NewTestRequest(ctx context.Context, method, uri string, body io.Reader) *go
 	return request
 }
 
-// NewTestRequest create a new `goyave.Request` with an underlying HTTP request created
-// usin the `httptest` package. This function sets the request language using the default
+// NewTestRequest create a new [goyave.Request] with an underlying HTTP request created
+// using the [httptest] package. This function sets the request language using the default
 // language of the server.
 func (s *TestServer) NewTestRequest(method, uri string, body io.Reader) *goyave.Request {
 	req := NewTestRequest(s.Context(), method, uri, body)
@@ -153,9 +152,9 @@ func (s *TestServer) NewTestRequest(method, uri string, body io.Reader) *goyave.
 	return req
 }
 
-// NewTestResponse create a new `goyave.Response` with an underlying HTTP response recorder created
-// using the `httptest` package. This function uses a temporary `goyave.Server` with all defaults values loaded
-// so all functions of `*goyave.Response` can be used safely.
+// NewTestResponse create a new [goyave.Response] with an underlying HTTP response recorder created
+// using the [httptest] package. This function uses a temporary [goyave.Server] with all defaults values loaded
+// so all functions of [*goyave.Response] can be used safely.
 func NewTestResponse(request *goyave.Request) (*goyave.Response, *httptest.ResponseRecorder) {
 	recorder := httptest.NewRecorder()
 	opts := Options{
@@ -164,17 +163,17 @@ func NewTestResponse(request *goyave.Request) (*goyave.Response, *httptest.Respo
 	return goyave.NewResponse(NewTestServer(nil, opts).Server, request, recorder), recorder
 }
 
-// NewTestResponse create a new `goyave.Response` with an underlying HTTP response recorder created
-// using the `httptest` package.
+// NewTestResponse create a new [goyave.Response] with an underlying HTTP response recorder created
+// using the [httptest] package.
 func (s *TestServer) NewTestResponse(request *goyave.Request) (*goyave.Response, *httptest.ResponseRecorder) {
 	recorder := httptest.NewRecorder()
 	return goyave.NewResponse(s.Server, request, recorder), recorder
 }
 
-// ReadJSONBody decodes the given body reader into a new variable of type `*T`.
+// ReadJSONBody decodes the given body reader into a new variable of type `T`.
 func ReadJSONBody[T any](body io.Reader) (T, error) {
 	var data T
-	err := json.NewDecoder(body).Decode(&data)
+	err := json.UnmarshalRead(body, &data)
 	return data, errwrap.New(err)
 }
 
@@ -209,7 +208,7 @@ func WriteMultipartFile(writer *multipart.Writer, filesystem fs.FS, path, fieldN
 // files are first encoded in a multipart form, then decoded with
 // a multipart form reader.
 //
-// Paths are relative to the caller, not relative to the project's root directory.
+// Paths are relative to the file system, not relative to the project's root directory.
 func CreateTestFiles(fs fs.FS, paths ...string) ([]fsutil.File, error) {
 	fieldName := "file"
 	body := &bytes.Buffer{}

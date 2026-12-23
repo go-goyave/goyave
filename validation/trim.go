@@ -3,11 +3,11 @@ package validation
 import "strings"
 
 // TrimValidator if the field under validation is a string, trims it using
-// `strings.TrimSpace()`.
+// [strings.TrimSpace].
 type TrimValidator struct{ BaseValidator }
 
 // Validate always returns true. If the field under validation is a string,
-// trims it using `strings.TrimSpace()`.
+// trims it using [strings.TrimSpace].
 func (v *TrimValidator) Validate(ctx *Context) bool {
 	str, ok := ctx.Value.(string)
 	if ok {
@@ -21,7 +21,7 @@ func (v *TrimValidator) Validate(ctx *Context) bool {
 // Name returns the string name of the validator.
 func (v *TrimValidator) Name() string { return "trim" }
 
-// Trim if the field under validation is a string, trims it using `strings.TrimSpace()`.
+// Trim if the field under validation is a string, trims it using [strings.TrimSpace].
 func Trim() *TrimValidator {
 	return &TrimValidator{}
 }

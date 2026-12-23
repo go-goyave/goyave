@@ -13,7 +13,7 @@ const (
 )
 
 // ErrorTranslationPlugin GORM plugin joining [gorm.ErrRecordNotFound] errors with
-// [goyave.NotFound] errors for compatibility with the rest of the framework.
+// [goyave.NotFoundError] errors for compatibility with the rest of the framework.
 type ErrorTranslationPlugin struct{}
 
 // Name returns the name of the plugin

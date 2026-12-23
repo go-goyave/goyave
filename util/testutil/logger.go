@@ -1,6 +1,6 @@
 package testutil
 
-// LogWriter implementation of `io.Writer` redirecting the logs to `testing.T.Log()`
+// LogWriter implementation of [io.Writer] redirecting the logs to [testing.T.Log]
 type LogWriter struct {
 	T interface {
 		Log(args ...any)

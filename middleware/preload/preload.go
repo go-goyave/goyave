@@ -114,7 +114,7 @@ func Resource[T, K any, R MetaHolder[R]](route MetaHolder[R], routeParam *RouteP
 }
 
 // Middleware preloads the requested resource and stores it
-// in the [Request.Extra] with the key [ExtraResource].
+// in the [goyave.Request.Extra] with the key [ExtraResource].
 //
 // The resource is retrieved from the service set by [Resource] in the route meta.
 // The id passed to that function is retrieved from the matched route parameters
@@ -128,7 +128,7 @@ func Resource[T, K any, R MetaHolder[R]](route MetaHolder[R], routeParam *RouteP
 //		response.JSON(http.StatusOK, request.Extra[preload.ExtraResource{}])
 //	})
 //
-// If the resource could not be found, blocks returns 404 Not Found.
+// If the resource could not be found, blocks and returns "404 Not Found".
 //
 // This middleware should be a global middleware placed relatively early in the chain:
 // after authentication but before authorization.

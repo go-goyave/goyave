@@ -8,7 +8,7 @@ import (
 	"goyave.dev/goyave/v6/util/walk"
 )
 
-// BeforeValidator validates the field under validation must be a date (`time.Time`) before
+// BeforeValidator validates the field under validation must be a date ([time.Time]) before
 // the specified date.
 type BeforeValidator struct {
 	DateComparisonValidator
@@ -24,14 +24,14 @@ func (v *BeforeValidator) Validate(ctx *Context) bool {
 // Name returns the string name of the validator.
 func (v *BeforeValidator) Name() string { return "before" }
 
-// Before the field under validation must be a date (`time.Time`) before the given date.
+// Before the field under validation must be a date ([time.Time]) before the given date.
 func Before(date time.Time) *BeforeValidator {
 	return &BeforeValidator{Date: date}
 }
 
 //------------------------------
 
-// BeforeEqualValidator validates the field under validation must be a date (`time.Time`) before
+// BeforeEqualValidator validates the field under validation must be a date ([time.Time]) before
 // or equal to the specified date.
 type BeforeEqualValidator struct {
 	DateComparisonValidator
@@ -47,14 +47,14 @@ func (v *BeforeEqualValidator) Validate(ctx *Context) bool {
 // Name returns the string name of the validator.
 func (v *BeforeEqualValidator) Name() string { return "before_equal" }
 
-// BeforeEqual the field under validation must be a date (`time.Time`) before or equal to the given date.
+// BeforeEqual the field under validation must be a date ([time.Time]) before or equal to the given date.
 func BeforeEqual(date time.Time) *BeforeEqualValidator {
 	return &BeforeEqualValidator{Date: date}
 }
 
 //------------------------------
 
-// BeforeFieldValidator validates the field under validation must be a date (`time.Time`) before
+// BeforeFieldValidator validates the field under validation must be a date ([time.Time]) before
 // all the other dates matched by the specified path.
 type BeforeFieldValidator struct {
 	DateFieldComparisonValidator
@@ -70,7 +70,7 @@ func (v *BeforeFieldValidator) Validate(ctx *Context) bool {
 // Name returns the string name of the validator.
 func (v *BeforeFieldValidator) Name() string { return "before" }
 
-// BeforeField the field under validation must be a date (`time.Time`) before the date field identified
+// BeforeField the field under validation must be a date ([time.Time]) before the date field identified
 // by the given path.
 func BeforeField(path string) *BeforeFieldValidator {
 	p, err := walk.Parse(path)
@@ -82,7 +82,7 @@ func BeforeField(path string) *BeforeFieldValidator {
 
 //------------------------------
 
-// BeforeEqualFieldValidator validates the field under validation must be a date (`time.Time`) before
+// BeforeEqualFieldValidator validates the field under validation must be a date ([time.Time]) before
 // or equal to all the other dates matched by the specified path.
 type BeforeEqualFieldValidator struct {
 	DateFieldComparisonValidator
@@ -98,7 +98,7 @@ func (v *BeforeEqualFieldValidator) Validate(ctx *Context) bool {
 // Name returns the string name of the validator.
 func (v *BeforeEqualFieldValidator) Name() string { return "before_equal" }
 
-// BeforeEqualField the field under validation must be a date (`time.Time`) before or equal to the date field identified
+// BeforeEqualField the field under validation must be a date ([time.Time]) before or equal to the date field identified
 // by the given path.
 func BeforeEqualField(path string) *BeforeEqualFieldValidator {
 	p, err := walk.Parse(path)

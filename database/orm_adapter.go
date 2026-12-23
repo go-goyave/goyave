@@ -12,7 +12,7 @@ import (
 //   - Hooking the ORM's internal logger to the unified slogger using the [goyave.dev/goyave/v6/slogx] package.
 //   - Honoring the [Config.Debug] flag. If the flag is true, all executed queries should be logged in the unified slogger.
 //   - Honoring the [Config.DefaultReadQueryTimeoutMs] and [Config.DefaultWriteQueryTimeoutMs].
-//   - Translating "not found" errors into [goyave.NotFound] errors. The original error should be preserved using [errors.Join].
+//   - Translating "not found" errors into [goyave.dev/goyave/v6.NotFound] errors. The original error should be preserved using [errors.Join].
 //   - Closing and cleaning up both the ORM resources and the [*sql.DB].
 //   - Unregistering the OpenTelemetry [metric.Registration] on close.
 //

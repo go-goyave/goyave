@@ -93,4 +93,4 @@ A big "Thank you" to the Goyave contributors:
 
 ## License
 
-The Goyave framework is MIT Licensed. Copyright © 2024 Jérémy LAMBERT (SystemGlitch) 
+The Goyave framework is MIT Licensed. Copyright © 2026 Jérémy LAMBERT (SystemGlitch) 

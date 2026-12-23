@@ -10,7 +10,7 @@ import (
 
 // DifferentValidator validates the field under validation is not equal to the field identified
 // by the given path. Values of different types are never equal. Files are not checked and will never pass this validator.
-// For arrays, objects and numbers, the values are compared using `reflect.DeepEqual()`.
+// For arrays, objects and numbers, the values are compared using [reflect.DeepEqual].
 // For numbers, make sure the two compared numbers have the same type. A `uint` with value `1` will be considered
 // different from an `int` with value `1`.
 type DifferentValidator struct {
@@ -23,7 +23,7 @@ func (v *DifferentValidator) Validate(ctx *Context) bool {
 	fieldType := GetFieldType(ctx.Value)
 	ok := true
 
-	if fieldType == FieldTypeUnsupported {
+	if fieldType == FieldTypeUnsupported { // FIXME should skip files too
 		// We cannot validate this field
 		return true
 	}
@@ -71,7 +71,7 @@ func (v *DifferentValidator) MessagePlaceholders(c *Context) []string {
 // Different validates the field under validation is not equal to the field identified
 // by the given path. Values of different types are never equal. Files are not checked
 // and will never pass this validator.
-// For arrays, objects and numbers, the values are compared using `reflect.DeepEqual()`.
+// For arrays, objects and numbers, the values are compared using [reflect.DeepEqual].
 // For numbers, make sure the two compared numbers have the same type. A `uint` with value `1` will be considered
 // different from an `int` with value `1`.
 func Different(path string) *DifferentValidator {

@@ -66,8 +66,11 @@ type Options struct {
 	Logger *slogx.Logger
 
 	// LangFS the file system from which the language files
-	// will be loaded. This file system is expected to contain
-	// a `resources/lang` directory.
+	// will be loaded.
+	// If this file system implements [fsutil.WorkingDirFS], it is expected
+	// to contain a `resources/lang` directory. Otherwise the file system's root
+	// is scanned for language directories.
+	//
 	// If not provided, uses [osfs.FS] as a default.
 	LangFS fsutil.FS
 
@@ -75,7 +78,7 @@ type Options struct {
 	HTTP2 *http.HTTP2Config
 
 	// ListenConfig optionally specifies the configuration for the network listener.
-	// If not provided, the default net.ListenConfig is used.
+	// If not provided, the default [net.ListenConfig] is used.
 	// This can be useful for customizing keep-alives and other network-level settings
 	// for optimal performance in large traffic scenarios.
 	ListenConfig *net.ListenConfig
@@ -90,7 +93,7 @@ type Options struct {
 	// This context is enriched with the server's logger and the server instance.
 	// The server can thus be retrieved using [ServerFromContext].
 	//
-	// If no given, defaults to [context.Background].
+	// If not given, defaults to [context.Background].
 	Context context.Context
 
 	// BaseContext optionally defines a function that returns the base context
@@ -124,12 +127,12 @@ type Options struct {
 	// server will read parsing the request header's keys and
 	// values, including the request line. It does not limit the
 	// size of the request body.
-	// If zero, http.DefaultMaxHeaderBytes is used.
+	// If zero, [http.DefaultMaxHeaderBytes] is used.
 	MaxHeaderBytes int
 
 	// MaxHeaderValueCount controls the maximum number of header
 	// values that the server is willing to parse from a request.
-	// If zero, http.DefaultMaxHeaderValueCount is used.
+	// If zero, [http.DefaultMaxHeaderValueCount] is used.
 	// Note that comma-separated values in a single header line are
 	// counted once, while values sent as multiple header lines are
 	// counted multiple times.
@@ -361,9 +364,9 @@ func (s *Server) BaseURL() string {
 	return s.baseURL
 }
 
-// ProxyBaseURL returns the base URL of your application based on the "server.proxy" configuration.
+// ProxyBaseURL returns the base URL of your application based on the [config.Server.Proxy] configuration.
 // This is useful when you want to generate an URL when your application is served behind a reverse proxy.
-// If "server.proxy.host" configuration is not set, returns the same value as "BaseURL()".
+// If [config.Proxy.Host] configuration is not set, returns the same value as [Server.BaseURL].
 func (s *Server) ProxyBaseURL() string {
 	return s.proxyBaseURL
 }
@@ -451,7 +454,7 @@ func (s *Server) Start() error {
 	go func(s *Server) {
 		if s.IsReady() {
 			// We check if the server is ready to prevent startup hook execution
-			// if `Serve` returned an error before the goroutine started
+			// if [http.Server.Serve] returned an error before the goroutine started
 			for _, hook := range s.startupHooks {
 				hook(s)
 			}
@@ -490,7 +493,7 @@ func (s *Server) Stop() {
 		signal.Stop(s.sigChannel)
 		close(s.sigChannel)
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second) // TODO config stop timeout
 	defer cancel()
 	err := s.server.Shutdown(ctx)
 	if err != nil {
@@ -518,8 +521,8 @@ func (s *Server) RegisterSignalHook() {
 	}()
 }
 
-// errLogWriter is a proxy io.Writer that pipes into the server logger.
-// This is used so the error logger (type `*log.Logger`) of the underlying
+// errLogWriter is a proxy [io.Writer] that pipes into the server logger.
+// This is used so the error logger (type [*log.Logger]) of the underlying
 // std HTTP server write to the same logger as the rest of the application.
 type errLogWriter struct {
 	server *Server

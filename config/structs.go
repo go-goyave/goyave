@@ -71,23 +71,24 @@ type Server struct {
 	// IP instead when generating URLs pointing to the server.
 	Domain string
 	Proxy  Proxy
-	// MaxUploadSize maximum size of the request, in MiB. Used
-	// by the parse middleware.
+	// MaxUploadSize maximum size of the request, in MiB.
+	// Pass this value to the parse middleware ([goyave.dev/goyave/v6/middleware/parse]).
 	MaxUploadSize float64
 	// Port number. If set to 0, an available port number is automatically chosen.
-	// It can be retrieved with `server.Port()`. The chosen port is not reflected in
+	// It can be retrieved with [goyave.dev/goyave/v6.Server.Port]. The chosen port is not reflected in
 	// the configuration.
 	Port int
-	// WriteTimeoutMs corresponds to `http.Server.WriteTimeout` (in milliseconds).
+	// WriteTimeoutMs corresponds to [net/http.Server.WriteTimeout] (in milliseconds).
 	WriteTimeoutMs int
-	// ReadTimeoutMs corresponds to `http.Server.ReadTimeout` (in milliseconds).
+	// ReadTimeoutMs corresponds to [net/http.Server.ReadTimeout] (in milliseconds).
 	ReadTimeoutMs int
-	// ReadHeaderTimeoutMs corresponds to `http.Server.ReadHeaderTimeout` (in milliseconds).
+	// ReadHeaderTimeoutMs corresponds to [net/http.Server.ReadHeaderTimeout] (in milliseconds).
 	ReadHeaderTimeoutMs int
-	// IdleTimeoutMs corresponds to `http.Server.IdleTimeout` (in milliseconds).
+	// IdleTimeoutMs corresponds to [net/http.Server.IdleTimeout] (in milliseconds).
 	IdleTimeoutMs int
 	// WebsocketCloseTimeoutMs represents the maximum time allowed for the websocket
 	// close handshake (in milliseconds).
+	// Pass this value to the websocket config ([goyave.dev/goyave/v6/websocket.Config.CloseTimeout]).
 	// TODO move this to the websocket config section?
 	WebsocketCloseTimeoutMs int
 }

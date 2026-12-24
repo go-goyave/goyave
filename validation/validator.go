@@ -440,9 +440,10 @@ func (v *validator) processAddedErrors(ctx *Context, parentPath *walk.Path, c *w
 		for _, index := range ctx.arrayElementErrors {
 			i := index
 			elementPath := errorPath.Clone()
-			elementPath.Type = walk.PathTypeArray
-			elementPath.Index = &i
-			elementPath.Next = &walk.Path{Type: walk.PathTypeElement}
+			tail := elementPath.Tail()
+			tail.Type = walk.PathTypeArray
+			tail.Index = &i
+			tail.Next = &walk.Path{Type: walk.PathTypeElement}
 			if ctx.fieldName == CurrentElement {
 				v.validationErrors.Add(elementPath, message)
 			} else {

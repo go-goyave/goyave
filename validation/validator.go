@@ -8,6 +8,7 @@ import (
 
 	"goyave.dev/goyave/v6/lang"
 	"goyave.dev/goyave/v6/util/errwrap"
+	"goyave.dev/goyave/v6/util/fsutil"
 	"goyave.dev/goyave/v6/util/walk"
 )
 
@@ -543,7 +544,7 @@ func appendPath(parentPath, childPath *walk.Path, index int) *walk.Path {
 // GetFieldType returns the non-technical type of the given "value" interface.
 // This is used by validation rules to know if the input data is a candidate
 // for validation or not and is especially useful for type-dependent rules.
-//   - "numeric" ([FieldTypeNumeric]) if the value is an int, uint or a float
+//   - "numeric" ([FieldTypeNumeric]) if the value is an int, uint or a float (complex numbers excluded)
 //   - "string" ([FieldTypeString]) if the value is a string
 //   - "object" ([FieldTypeObject]) if the value is an object (`map[string]any`)
 //   - "array" ([FieldTypeArray]) if the value is a slice
@@ -554,20 +555,24 @@ func GetFieldType(value any) string {
 	return getFieldType(reflect.ValueOf(value))
 }
 
+var sliceOfFileType = reflect.TypeFor[[]fsutil.File]()
+
 func getFieldType(value reflect.Value) string {
-	kind := value.Kind().String()
-	switch {
-	case strings.HasPrefix(kind, "int"), strings.HasPrefix(kind, "uint") && kind != "uintptr", strings.HasPrefix(kind, "float"):
-		return FieldTypeNumeric
-	case kind == "string":
+	kind := value.Kind()
+	switch kind {
+	case reflect.String:
 		return FieldTypeString
-	case kind == "bool":
+	case reflect.Bool:
 		return FieldTypeBool
-	case kind == "slice":
-		if value.Type().String() == "[]fsutil.File" {
+	case reflect.Slice:
+		if value.Type() == sliceOfFileType {
 			return FieldTypeFile
 		}
 		return FieldTypeArray
+	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64,
+		reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64,
+		reflect.Float32, reflect.Float64:
+		return FieldTypeNumeric
 	default:
 		if value.IsValid() {
 			if _, ok := reflect.TypeAssert[map[string]any](value); ok {

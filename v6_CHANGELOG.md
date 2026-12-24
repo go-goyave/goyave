@@ -59,6 +59,7 @@
   - added context.Found which indicates if the field is present or not in the request. RequiredValidator and RequiredIfValidator have been updated to only pass if the field is found. This changes the edge case where a required nullable field isn't provided but the validation still passes. 
   - URL validator no longer accept empty host, empty scheme or "*". 
   - Same/Different validators now skip files like their documentation states.
+  - Refactor `GetFieldType` to use strongly-typed kind comparison instead of kind name string comparison.
 - goyave.Registrer doesn't require implementing Composable anymore
 - Composable/Component logics has been removed
 - parse middleware constructor with max upload size parameter

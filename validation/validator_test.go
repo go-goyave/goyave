@@ -104,8 +104,14 @@ func TestGetFieldType(t *testing.T) {
 		want  string
 	}{
 		{desc: "numeric_int", value: 1, want: FieldTypeNumeric},
+		{desc: "numeric_int8", value: int8(1), want: FieldTypeNumeric},
+		{desc: "numeric_int16", value: int16(1), want: FieldTypeNumeric},
+		{desc: "numeric_int32", value: int32(1), want: FieldTypeNumeric},
 		{desc: "numeric_int64", value: int64(1), want: FieldTypeNumeric},
 		{desc: "numeric_uint", value: uint(1), want: FieldTypeNumeric},
+		{desc: "numeric_uint8", value: uint8(1), want: FieldTypeNumeric},
+		{desc: "numeric_uint16", value: uint16(1), want: FieldTypeNumeric},
+		{desc: "numeric_uint32", value: uint32(1), want: FieldTypeNumeric},
 		{desc: "numeric_uint64", value: uint64(1), want: FieldTypeNumeric},
 		{desc: "numeric_float32", value: float32(1), want: FieldTypeNumeric},
 		{desc: "numeric_float64", value: float64(1), want: FieldTypeNumeric},
@@ -117,6 +123,8 @@ func TestGetFieldType(t *testing.T) {
 		{desc: "object", value: map[string]any{}, want: FieldTypeObject},
 		{desc: "unsupported", value: struct{}{}, want: FieldTypeUnsupported},
 		{desc: "unsupported_uintptr", value: uintptr(1), want: FieldTypeUnsupported},
+		{desc: "unsupported_complex64", value: complex64(1), want: FieldTypeUnsupported},
+		{desc: "unsupported_complex128", value: complex128(1), want: FieldTypeUnsupported},
 	}
 
 	for _, c := range cases {

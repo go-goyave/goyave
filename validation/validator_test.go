@@ -744,6 +744,7 @@ func TestValidate(t *testing.T) {
 							{Path: &walk.Path{Type: walk.PathTypeArray, Name: new("array"), Index: new(3), Next: &walk.Path{Type: walk.PathTypeElement}}, Error: "added error"},
 							{Path: &walk.Path{Type: walk.PathTypeArray, Name: new("narray"), Index: new(0), Next: &walk.Path{Type: walk.PathTypeArray, Index: new(3), Next: &walk.Path{Type: walk.PathTypeElement}}}, Error: "added error"},
 						},
+						returnValue: true,
 					}}},
 				},
 			},
@@ -770,6 +771,49 @@ func TestValidate(t *testing.T) {
 						},
 					},
 				},
+			},
+		},
+		{
+			desc: "added_errors_invalid", // Regression test: added errors for validators that returned false were wrongfully discarded
+			options: &Options{
+				Data: map[string]any{},
+				Lang: lang.New().GetDefault(),
+				Rules: RuleSet{
+					{Path: CurrentElement, Rules: List{&addErrorValidator{
+						addedValidationErrors: []AddedValidationError[string]{
+							{Path: walk.MustParse("property"), Error: "added error"},
+							{Path: walk.MustParse("object.addedProp"), Error: "added error"},
+							{Path: &walk.Path{Type: walk.PathTypeArray, Name: new("array"), Index: new(3), Next: &walk.Path{Type: walk.PathTypeElement}}, Error: "added error"},
+							{Path: &walk.Path{Type: walk.PathTypeArray, Name: new("narray"), Index: new(0), Next: &walk.Path{Type: walk.PathTypeArray, Index: new(3), Next: &walk.Path{Type: walk.PathTypeElement}}}, Error: "added error"},
+						},
+						returnValue: false,
+					}}},
+				},
+			},
+			wantValidationErrors: &Errors{
+				Fields: FieldsErrors{
+					"property": &Errors{Errors: []string{"added error"}},
+					"object": &Errors{
+						Fields: FieldsErrors{
+							"addedProp": &Errors{Errors: []string{"added error"}},
+						},
+					},
+					"array": &Errors{
+						Elements: ArrayErrors{
+							3: &Errors{Errors: []string{"added error"}},
+						},
+					},
+					"narray": &Errors{
+						Elements: ArrayErrors{
+							0: &Errors{
+								Elements: ArrayErrors{
+									3: &Errors{Errors: []string{"added error"}},
+								},
+							},
+						},
+					},
+				},
+				Errors: []string{"validation.rules.addErrorValidator"},
 			},
 		},
 		{
@@ -830,6 +874,7 @@ func TestValidate(t *testing.T) {
 								},
 							},
 						},
+						returnValue: true,
 					}}},
 				},
 			},
@@ -867,6 +912,102 @@ func TestValidate(t *testing.T) {
 			},
 		},
 		{
+			desc: "merge_errors_invalid", // Regression test: added errors for validators that returned false were wrongfully discarded
+			options: &Options{
+				Data: map[string]any{"property": "a", "object": map[string]any{"property": "c"}, "array": []any{"d"}, "narray": []any{[]any{1, "e", 3}}, "number": 0},
+				Lang: lang.New().GetDefault(),
+				Rules: RuleSet{
+					{Path: "property", Rules: List{Required(), Int()}},
+					{Path: "number", Rules: List{Required(), Int(), Between(1, 4)}},
+					{Path: "missing", Rules: List{Required(), String()}},
+					{Path: "object", Rules: List{Required(), Object()}},
+					{Path: "object.property", Rules: List{Required(), Int()}},
+					{Path: "array", Rules: List{Required(), Array()}},
+					{Path: "array[]", Rules: List{Int()}},
+					{Path: "narray", Rules: List{Required(), Array()}},
+					{Path: "narray[]", Rules: List{Required(), Array()}},
+					{Path: "narray[][]", Rules: List{Int()}},
+					{Path: CurrentElement, Rules: List{&addErrorsValidator{
+						addedValidationErrors: []AddedValidationError[*Errors]{
+							{Path: walk.MustParse("object"), Error: &Errors{
+								Fields: FieldsErrors{
+									"mergeProp": &Errors{
+										Errors: []string{"merge err"},
+									},
+								},
+								Elements: ArrayErrors{
+									5: &Errors{
+										Errors: []string{"merge err"},
+									},
+								},
+								Errors: []string{"merge err"},
+							}},
+							{
+								Path: &walk.Path{
+									Type:  walk.PathTypeArray,
+									Name:  new("array"),
+									Index: new(0),
+									Next:  &walk.Path{Type: walk.PathTypeElement},
+								},
+								Error: &Errors{
+									Errors: []string{"merge err"},
+								},
+							},
+							{
+								Path: &walk.Path{
+									Type:  walk.PathTypeArray,
+									Name:  new("narray"),
+									Index: new(0),
+									Next: &walk.Path{
+										Type:  walk.PathTypeArray,
+										Index: new(2),
+										Next:  &walk.Path{Type: walk.PathTypeElement},
+									},
+								},
+								Error: &Errors{
+									Errors: []string{"merge err"},
+								},
+							},
+						},
+						returnValue: false,
+					}}},
+				},
+			},
+			wantValidationErrors: &Errors{
+				Fields: FieldsErrors{
+					"property": &Errors{Errors: []string{"The property must be an integer."}},
+					"number":   &Errors{Errors: []string{"The number must be between 1 and 4."}},
+					"missing":  &Errors{Errors: []string{"The missing is required.", "The missing must be a string."}},
+					"object": &Errors{
+						Fields: FieldsErrors{
+							"property":  &Errors{Errors: []string{"The property must be an integer."}},
+							"mergeProp": &Errors{Errors: []string{"merge err"}},
+						},
+						Elements: ArrayErrors{
+							5: &Errors{Errors: []string{"merge err"}},
+						},
+						Errors: []string{"merge err"},
+					},
+					"array": &Errors{
+						Elements: ArrayErrors{
+							0: &Errors{Errors: []string{"The array elements must be integers.", "merge err"}},
+						},
+					},
+					"narray": &Errors{
+						Elements: ArrayErrors{
+							0: &Errors{
+								Elements: ArrayErrors{
+									1: &Errors{Errors: []string{"The narray elements must be integers."}},
+									2: &Errors{Errors: []string{"merge err"}},
+								},
+							},
+						},
+					},
+				},
+				Errors: []string{"validation.rules.addErrorsValidator"},
+			},
+		},
+		{
 			desc: "array_elements_validation_errors",
 			options: &Options{
 				Data: map[string]any{"array": []any{"d", "e", "f"}},
@@ -888,6 +1029,33 @@ func TestValidate(t *testing.T) {
 							2: &Errors{Errors: []string{"validation.rules.test_validator.element"}},
 							3: &Errors{Errors: []string{"validation.rules.test_validator.element"}},
 						},
+					},
+				},
+			},
+		},
+		{
+			desc: "array_elements_validation_errors_invalid", // Regression test: added errors for validators that returned false were wrongfully discarded
+			options: &Options{
+				Data: map[string]any{"array": []any{"d", "e", "f"}},
+				Lang: lang.New().GetDefault(),
+				Rules: RuleSet{
+					{Path: "array", Rules: List{Required(), Array(), &testValidator{
+						validateFunc: func(_ Validator, ctx *Context) bool {
+							ctx.AddArrayElementValidationErrors(2, 3)
+							return false
+						},
+					}}},
+					{Path: "array[]", Rules: List{String()}},
+				},
+			},
+			wantValidationErrors: &Errors{
+				Fields: FieldsErrors{
+					"array": &Errors{
+						Elements: ArrayErrors{
+							2: &Errors{Errors: []string{"validation.rules.test_validator.element"}},
+							3: &Errors{Errors: []string{"validation.rules.test_validator.element"}},
+						},
+						Errors: []string{"validation.rules.test_validator"},
 					},
 				},
 			},
@@ -1116,6 +1284,7 @@ func TestAddedErrors(t *testing.T) {
 type addErrorValidator struct {
 	BaseValidator
 	addedValidationErrors []AddedValidationError[string]
+	returnValue           bool
 }
 
 func (addErrorValidator) Name() string {
@@ -1126,12 +1295,13 @@ func (v addErrorValidator) Validate(ctx *Context) bool {
 	for _, e := range v.addedValidationErrors {
 		ctx.AddValidationError(e.Path, e.Error)
 	}
-	return true
+	return v.returnValue
 }
 
 type addErrorsValidator struct {
 	BaseValidator
 	addedValidationErrors []AddedValidationError[*Errors]
+	returnValue           bool
 }
 
 func (addErrorsValidator) Name() string {
@@ -1142,7 +1312,7 @@ func (v addErrorsValidator) Validate(ctx *Context) bool {
 	for _, e := range v.addedValidationErrors {
 		ctx.AddValidationErrors(e.Path, e.Error)
 	}
-	return true
+	return v.returnValue
 }
 
 func TestValidateWithContext(t *testing.T) {

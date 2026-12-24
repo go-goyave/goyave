@@ -175,8 +175,13 @@ func (c *Context) AddedValidationError() []AddedValidationError[string] {
 // This can be used when a validation rule uses nested validation needs to merge
 // the results into the higher-level validation errors.
 //
+// The given `errors` must be a fresh instance and must not be re-used.
+//
 // See [Errors.Merge] for more details.
 func (c *Context) AddValidationErrors(path *walk.Path, errors *Errors) {
+	if errors == nil {
+		return
+	}
 	c.mergeErrors = append(c.mergeErrors, AddedValidationError[*Errors]{
 		Path:  path,
 		Error: errors,
@@ -347,6 +352,9 @@ func (v *validator) validateField(fieldName string, field *Field, walkData any, 
 				v.errors = append(v.errors, ctx.errors...)
 				continue
 			}
+
+			v.processAddedErrors(ctx, parentPath, c, validator)
+
 			if !ok {
 				valid = false
 				if translatedFieldName == "" {
@@ -360,8 +368,6 @@ func (v *validator) validateField(fieldName string, field *Field, walkData any, 
 				}
 				continue
 			}
-
-			v.processAddedErrors(ctx, parentPath, c, validator) // FIXME: added errors are dropped if the validator returns false
 
 			value = ctx.Value
 		}

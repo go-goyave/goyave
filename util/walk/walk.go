@@ -337,15 +337,22 @@ func (p *Path) Truncate(depth uint) *Path {
 // Clone returns a deep clone of this [Path].
 func (p *Path) Clone() *Path {
 	clone := &Path{
-		Name:  p.Name, // FIXME if not nil, copy the value
+		Name:  cpyPtr(p.Name),
 		Type:  p.Type,
-		Index: p.Index, // FIXME if not nil, copy the value
+		Index: cpyPtr(p.Index),
 	}
 	if p.Next != nil {
 		clone.Next = p.Next.Clone()
 	}
 
 	return clone
+}
+
+func cpyPtr[T any](ptr *T) *T {
+	if ptr == nil {
+		return nil
+	}
+	return new(*ptr)
 }
 
 // IsWildcard returns true if the path has unescaped "*" as Name.

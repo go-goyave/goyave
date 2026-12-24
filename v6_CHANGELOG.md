@@ -87,6 +87,7 @@
   - NewTestServer takes testutil.Options instead of goyave.Options.
   - TODO document how to test log output and how to output logs to testing.T.Output
   - UserFromContext now returns T instead of *T, making it compatible with interfaces.
+- util/walk: `Path.Clone` now creates a new pointer for the name and index instead of copying the pointer of the original path directly.
 - Improved documentation by using links
 - Database:
   - Paginator: fetch query isn't executed anymore if the count query returns 0.

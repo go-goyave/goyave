@@ -17,6 +17,8 @@
     - database config is not included in the default config. If you use a database, you can add it with composing `database.Config` in your config struct. Use a `map[string]database.Config` if you need multiple connections.
     - database config `GORM` entry renamed to `ORM` since the database package is now ORM-agnostic. The `database.Config` structure is generic: the `ORM` field depends on the ORM you are using and is provided by the ORM adapter package.
     - GOYAVE_ENV renamed to ENV. Only effective when using the default source.
+- util/errors renamed to errwrap to avoid package name collisions with std and dependency confusion
+- fixed changing `errwrap.MaxStackDepth` had no effect.
 - slog:
   - package renamed to slogx to avoid package name collisions with std and dependency confusion (x for extension)
   - global default logger. The default handler is in dev mode if the ENV variable is empty, equal to "local" or "localhost" (case-insensitive), else it's using the JSON handler.
@@ -123,7 +125,6 @@
   - If Response.Error receives a ClientError, it won't return 500. Instead it builds a response based on the client error details. If the client error doesn't have a message specified, only set the status and let the status handler manage it (default behavior).
   - Added Response.Size to get the number of bytes written to the body
   - Removed WriteDBError in favor of response.Error and goyave.ClientError
-- util/errors renamed to errwrap to avoid package name collisions with std and dependency confusion
 - added ClientError which provide a way for services to return standardized client errors without leaking into the presentation / HTTP layer.
 - OpenTelemetry integration:
   - Logs via slog

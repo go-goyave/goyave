@@ -57,7 +57,7 @@ func NewSkip(reason any, skip int) error {
 	if r, ok := reason.(*Error); ok {
 		return r
 	}
-	callers := make([]uintptr, 50) // FIXME use MaxStackDepth
+	callers := make([]uintptr, MaxStackDepth)
 	_ = runtime.Callers(skip, callers)
 
 	reasons := toErr(reason)

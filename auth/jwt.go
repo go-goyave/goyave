@@ -156,13 +156,15 @@ func (s *JWTService) GetPrivateKey(signingMethod jwt.SigningMethod) (any, error)
 		if err != nil {
 			return nil, errwrap.New(err)
 		}
-		return jwt.ParseRSAPrivateKeyFromPEM(key)
+		pKey, err := jwt.ParseRSAPrivateKeyFromPEM(key)
+		return pKey, errwrap.New(err)
 	case *jwt.SigningMethodECDSA:
 		key, err := s.getKey(s.config.ECDSA.Private)
 		if err != nil {
 			return nil, errwrap.New(err)
 		}
-		return jwt.ParseECPrivateKeyFromPEM(key)
+		pKey, err := jwt.ParseECPrivateKeyFromPEM(key)
+		return pKey, errwrap.New(err)
 	case *jwt.SigningMethodHMAC:
 		return []byte(s.config.Secret), nil
 	default:
@@ -178,13 +180,15 @@ func (s *JWTService) GetPublicKey(signingMethod jwt.SigningMethod) (any, error) 
 		if err != nil {
 			return nil, errwrap.New(err)
 		}
-		return jwt.ParseRSAPublicKeyFromPEM(key) // FIXME malformed key returns unwrapped error
+		pKey, err := jwt.ParseRSAPublicKeyFromPEM(key)
+		return pKey, errwrap.New(err)
 	case *jwt.SigningMethodECDSA:
 		key, err := s.getKey(s.config.ECDSA.Public)
 		if err != nil {
 			return nil, errwrap.New(err)
 		}
-		return jwt.ParseECPublicKeyFromPEM(key) // FIXME malformed key returns unwrapped error
+		pKey, err := jwt.ParseECPublicKeyFromPEM(key)
+		return pKey, errwrap.New(err)
 	case *jwt.SigningMethodHMAC:
 		return []byte(s.config.Secret), nil
 	default:

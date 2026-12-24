@@ -68,6 +68,7 @@
   - authenticator: encourage the use of ClientError. *errwrap.Error is now considered a system error. Don't use panic inside authenticators anymore.
   - Unauthorizer.OnUnauthorized now takes a ClientError as parameter instead of `error`. Implementations should use `err.Message()` instead of `err.Error()`.
   - config basic authenticator now takes a BasicConfig parameter
+  - RSA and ECDSA public and private key parsing errors are now wrapped with errwrap.
 - testutil
   - NewTestServer removed. NewTestServerWithOptions renamed NewTestServer.
   - NewTestServer doesn't load configuration from files anymore. It only loads the default values `config.LoadDefault()` (but replace port with 0 for auto assignment) if no Config is provided in the options.

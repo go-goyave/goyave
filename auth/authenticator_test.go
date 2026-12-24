@@ -66,6 +66,7 @@ func prepareAuthenticatorTest(t *testing.T) (*testutil.TestServer, *TestUser, *b
 
 func TestAuthenticator(t *testing.T) {
 	t.Run("Middleware", func(t *testing.T) {
+		t.Parallel()
 		server, user, _ := prepareAuthenticatorTest(t)
 
 		mockUserService := &MockUserService[TestUser]{user: user}
@@ -101,6 +102,7 @@ func TestAuthenticator(t *testing.T) {
 	})
 
 	t.Run("NoAuth", func(t *testing.T) {
+		t.Parallel()
 		server, user, _ := prepareAuthenticatorTest(t)
 
 		mockUserService := &MockUserService[TestUser]{user: user}
@@ -129,6 +131,7 @@ func TestAuthenticator(t *testing.T) {
 	})
 
 	t.Run("MiddlewareUnauthorizer", func(t *testing.T) {
+		t.Parallel()
 		server, user, _ := prepareAuthenticatorTest(t)
 
 		mockUserService := &MockUserService[TestUser]{user: user}
@@ -149,6 +152,7 @@ func TestAuthenticator(t *testing.T) {
 	})
 
 	t.Run("MiddlewareWithRealm", func(t *testing.T) {
+		t.Parallel()
 		server, user, _ := prepareAuthenticatorTest(t)
 
 		mockUserService := &MockUserService[TestUser]{user: user}
@@ -169,6 +173,7 @@ func TestAuthenticator(t *testing.T) {
 	})
 
 	t.Run("MiddlewareWithRealmNoScheme", func(t *testing.T) {
+		t.Parallel()
 		server, user, _ := prepareAuthenticatorTest(t)
 
 		config := &BasicConfig{Username: "johndoe", Password: "secret"}

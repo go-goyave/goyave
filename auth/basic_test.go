@@ -13,6 +13,7 @@ import (
 
 func TestBasicAuthenticator(t *testing.T) {
 	t.Run("success", func(t *testing.T) {
+		t.Parallel()
 		server, user, _ := prepareAuthenticatorTest(t)
 		mockUserService := &MockUserService[TestUser]{user: user}
 		authenticator := Middleware(NewBasicAuthenticator(mockUserService, "Password"))
@@ -32,6 +33,7 @@ func TestBasicAuthenticator(t *testing.T) {
 	})
 
 	t.Run("success_ptr", func(t *testing.T) {
+		t.Parallel()
 		server, user, _ := prepareAuthenticatorTest(t)
 		mockUserService := &MockUserService[*TestUser]{user: &user}
 		authenticator := Middleware(NewBasicAuthenticator(mockUserService, "Password"))
@@ -52,6 +54,7 @@ func TestBasicAuthenticator(t *testing.T) {
 	})
 
 	t.Run("wrong_password", func(t *testing.T) {
+		t.Parallel()
 		server, user, _ := prepareAuthenticatorTest(t)
 		mockUserService := &MockUserService[TestUser]{user: user}
 		authenticator := Middleware(NewBasicAuthenticator(mockUserService, "Password"))
@@ -72,6 +75,7 @@ func TestBasicAuthenticator(t *testing.T) {
 	})
 
 	t.Run("not_found", func(t *testing.T) {
+		t.Parallel()
 		server, user, _ := prepareAuthenticatorTest(t)
 		mockUserService := &MockUserService[TestUser]{err: goyave.ErrNotFound}
 		authenticator := Middleware(NewBasicAuthenticator(mockUserService, "Password"))
@@ -92,6 +96,7 @@ func TestBasicAuthenticator(t *testing.T) {
 	})
 
 	t.Run("service_error", func(t *testing.T) {
+		t.Parallel()
 		server, user, _ := prepareAuthenticatorTest(t)
 		mockUserService := &MockUserService[TestUser]{err: fmt.Errorf("service_error")}
 		authenticator := Middleware(NewBasicAuthenticator(mockUserService, "Password"))
@@ -109,6 +114,7 @@ func TestBasicAuthenticator(t *testing.T) {
 	})
 
 	t.Run("optional_success", func(t *testing.T) {
+		t.Parallel()
 		server, user, _ := prepareAuthenticatorTest(t)
 		mockUserService := &MockUserService[TestUser]{user: user}
 		a := NewBasicAuthenticator(mockUserService, "Password")
@@ -130,6 +136,7 @@ func TestBasicAuthenticator(t *testing.T) {
 	})
 
 	t.Run("optional_wrong_password", func(t *testing.T) {
+		t.Parallel()
 		server, user, _ := prepareAuthenticatorTest(t)
 		mockUserService := &MockUserService[TestUser]{user: user}
 		a := NewBasicAuthenticator(mockUserService, "Password")
@@ -152,6 +159,7 @@ func TestBasicAuthenticator(t *testing.T) {
 	})
 
 	t.Run("optional_no_auth", func(t *testing.T) {
+		t.Parallel()
 		server, user, _ := prepareAuthenticatorTest(t)
 		mockUserService := &MockUserService[TestUser]{user: user}
 		a := NewBasicAuthenticator(mockUserService, "Password")
@@ -170,6 +178,7 @@ func TestBasicAuthenticator(t *testing.T) {
 	})
 
 	t.Run("no_auth", func(t *testing.T) {
+		t.Parallel()
 		server, user, _ := prepareAuthenticatorTest(t)
 		mockUserService := &MockUserService[TestUser]{user: user}
 		a := NewBasicAuthenticator(mockUserService, "Password")
@@ -190,6 +199,7 @@ func TestBasicAuthenticator(t *testing.T) {
 	})
 
 	t.Run("non-existing_password_field", func(t *testing.T) {
+		t.Parallel()
 		server, user, _ := prepareAuthenticatorTest(t)
 		mockUserService := &MockUserService[TestUser]{user: user}
 		authenticator := Middleware(NewBasicAuthenticator(mockUserService, "NotAColumn"))
@@ -209,6 +219,7 @@ func TestBasicAuthenticator(t *testing.T) {
 
 func TestConfigBasicAuthenticator(t *testing.T) {
 	t.Run("success", func(t *testing.T) {
+		t.Parallel()
 		server := testutil.NewTestServer(t, testutil.Options{})
 		request := server.NewTestRequest(http.MethodGet, "/protected", nil)
 		request.Request().SetBasicAuth("johndoe", "secret")
@@ -223,6 +234,7 @@ func TestConfigBasicAuthenticator(t *testing.T) {
 	})
 
 	t.Run("wrong_password", func(t *testing.T) {
+		t.Parallel()
 		server := testutil.NewTestServer(t, testutil.Options{})
 		request := server.NewTestRequest(http.MethodGet, "/protected", nil)
 		request.Request().SetBasicAuth("johndoe", "wrong_password")
@@ -240,6 +252,7 @@ func TestConfigBasicAuthenticator(t *testing.T) {
 	})
 
 	t.Run("no_auth", func(t *testing.T) {
+		t.Parallel()
 		server := testutil.NewTestServer(t, testutil.Options{})
 		request := server.NewTestRequest(http.MethodGet, "/protected", nil)
 		request.Route = &goyave.Route{Meta: map[any]any{MetaAuth{}: true}}

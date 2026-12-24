@@ -18,6 +18,7 @@ import (
 
 func TestJWTService(t *testing.T) {
 	t.Run("GenerateToken", func(t *testing.T) {
+		t.Parallel()
 		config := &JWTConfig{
 			Expiry: 20,
 			Secret: "secret",
@@ -47,6 +48,7 @@ func TestJWTService(t *testing.T) {
 	})
 
 	t.Run("GenerateTokenWithClaims_HS256", func(t *testing.T) {
+		t.Parallel()
 		config := &JWTConfig{
 			Expiry: 20,
 			Secret: "secret",
@@ -81,6 +83,7 @@ func TestJWTService(t *testing.T) {
 	})
 
 	t.Run("GenerateTokenWithClaims_RSA", func(t *testing.T) {
+		t.Parallel()
 		rootDir := testutil.FindRootDirectory()
 		config := &JWTConfig{
 			Expiry: 20,
@@ -119,6 +122,7 @@ func TestJWTService(t *testing.T) {
 	})
 
 	t.Run("GenerateTokenWithClaims_ECDSA", func(t *testing.T) {
+		t.Parallel()
 		rootDir := testutil.FindRootDirectory()
 		config := &JWTConfig{
 			Expiry: 20,
@@ -157,6 +161,7 @@ func TestJWTService(t *testing.T) {
 	})
 
 	t.Run("GenerateTokenWithClaims_Unsupported", func(t *testing.T) {
+		t.Parallel()
 		config := &JWTConfig{
 			Expiry: 20,
 		}
@@ -169,6 +174,7 @@ func TestJWTService(t *testing.T) {
 
 func TestJWTAuthenticator(t *testing.T) {
 	t.Run("success_hs256", func(t *testing.T) {
+		t.Parallel()
 		server, user, _ := prepareAuthenticatorTest(t)
 
 		config := &JWTConfig{
@@ -198,6 +204,7 @@ func TestJWTAuthenticator(t *testing.T) {
 	})
 
 	t.Run("success_rsa", func(t *testing.T) {
+		t.Parallel()
 		rootDir := testutil.FindRootDirectory()
 		server, user, _ := prepareAuthenticatorTest(t)
 		config := &JWTConfig{
@@ -231,6 +238,7 @@ func TestJWTAuthenticator(t *testing.T) {
 	})
 
 	t.Run("success_ecdsa", func(t *testing.T) {
+		t.Parallel()
 		rootDir := testutil.FindRootDirectory()
 		server, user, _ := prepareAuthenticatorTest(t)
 		config := &JWTConfig{
@@ -265,6 +273,7 @@ func TestJWTAuthenticator(t *testing.T) {
 	})
 
 	t.Run("invalid_token", func(t *testing.T) {
+		t.Parallel()
 		server, _, _ := prepareAuthenticatorTest(t)
 		config := &JWTConfig{
 			Expiry: 20,
@@ -291,6 +300,7 @@ func TestJWTAuthenticator(t *testing.T) {
 	})
 
 	t.Run("token_not_valid_yet", func(t *testing.T) {
+		t.Parallel()
 		server, user, _ := prepareAuthenticatorTest(t)
 		config := &JWTConfig{
 			Expiry: 20,
@@ -323,6 +333,7 @@ func TestJWTAuthenticator(t *testing.T) {
 	})
 
 	t.Run("token_expired", func(t *testing.T) {
+		t.Parallel()
 		server, user, _ := prepareAuthenticatorTest(t)
 		config := &JWTConfig{
 			Expiry: 20,
@@ -355,6 +366,7 @@ func TestJWTAuthenticator(t *testing.T) {
 	})
 
 	t.Run("unknown_user", func(t *testing.T) {
+		t.Parallel()
 		server, _, _ := prepareAuthenticatorTest(t)
 		config := &JWTConfig{
 			Expiry: 20,
@@ -386,6 +398,7 @@ func TestJWTAuthenticator(t *testing.T) {
 	})
 
 	t.Run("service_error", func(t *testing.T) {
+		t.Parallel()
 		server, _, _ := prepareAuthenticatorTest(t)
 		config := &JWTConfig{
 			Expiry: 20,
@@ -411,6 +424,7 @@ func TestJWTAuthenticator(t *testing.T) {
 	})
 
 	t.Run("unexpected_method_hmac", func(t *testing.T) {
+		t.Parallel()
 		rootDir := testutil.FindRootDirectory()
 		server, _, _ := prepareAuthenticatorTest(t)
 		config := &JWTConfig{
@@ -445,6 +459,7 @@ func TestJWTAuthenticator(t *testing.T) {
 	})
 
 	t.Run("unexpected_method_rsa", func(t *testing.T) {
+		t.Parallel()
 		server, _, _ := prepareAuthenticatorTest(t)
 		config := &JWTConfig{
 			Expiry: 20,
@@ -475,6 +490,7 @@ func TestJWTAuthenticator(t *testing.T) {
 	})
 
 	t.Run("unexpected_method_ecdsa", func(t *testing.T) {
+		t.Parallel()
 		server, _, _ := prepareAuthenticatorTest(t)
 		config := &JWTConfig{
 			Expiry: 20,
@@ -505,6 +521,7 @@ func TestJWTAuthenticator(t *testing.T) {
 	})
 
 	t.Run("unsupported_algorithm", func(t *testing.T) {
+		t.Parallel()
 		server, _, _ := prepareAuthenticatorTest(t)
 		config := &JWTConfig{
 			Expiry: 20,
@@ -529,6 +546,7 @@ func TestJWTAuthenticator(t *testing.T) {
 	})
 
 	t.Run("no_auth", func(t *testing.T) {
+		t.Parallel()
 		server, _, _ := prepareAuthenticatorTest(t)
 		config := &JWTConfig{
 			Expiry: 20,
@@ -554,6 +572,7 @@ func TestJWTAuthenticator(t *testing.T) {
 	})
 
 	t.Run("optional_success", func(t *testing.T) {
+		t.Parallel()
 		server, user, _ := prepareAuthenticatorTest(t)
 		config := &JWTConfig{
 			Expiry: 20,
@@ -585,6 +604,7 @@ func TestJWTAuthenticator(t *testing.T) {
 	})
 
 	t.Run("optional_invalid_token", func(t *testing.T) {
+		t.Parallel()
 		server, _, _ := prepareAuthenticatorTest(t)
 		config := &JWTConfig{
 			Expiry: 20,
@@ -613,6 +633,7 @@ func TestJWTAuthenticator(t *testing.T) {
 	})
 
 	t.Run("optional_no_auth", func(t *testing.T) {
+		t.Parallel()
 		server, _, _ := prepareAuthenticatorTest(t)
 		config := &JWTConfig{
 			Expiry: 20,

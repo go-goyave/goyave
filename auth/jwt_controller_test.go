@@ -19,6 +19,7 @@ import (
 
 func TestJWTController(t *testing.T) {
 	t.Run("Login", func(t *testing.T) {
+		t.Parallel()
 		server, user, _ := prepareAuthenticatorTest(t)
 
 		config := &JWTConfig{
@@ -48,6 +49,7 @@ func TestJWTController(t *testing.T) {
 	})
 
 	t.Run("Login_ptr", func(t *testing.T) {
+		t.Parallel()
 		server, user, _ := prepareAuthenticatorTest(t)
 
 		config := &JWTConfig{
@@ -77,6 +79,7 @@ func TestJWTController(t *testing.T) {
 	})
 
 	t.Run("Login_invalid_password", func(t *testing.T) {
+		t.Parallel()
 		server, user, _ := prepareAuthenticatorTest(t)
 
 		config := &JWTConfig{
@@ -106,6 +109,7 @@ func TestJWTController(t *testing.T) {
 	})
 
 	t.Run("Login_invalid_username", func(t *testing.T) {
+		t.Parallel()
 		server, user, _ := prepareAuthenticatorTest(t)
 
 		config := &JWTConfig{
@@ -135,6 +139,7 @@ func TestJWTController(t *testing.T) {
 	})
 
 	t.Run("Login_token_func_error", func(t *testing.T) {
+		t.Parallel()
 		server, user, logBuffer := prepareAuthenticatorTest(t)
 
 		config := &JWTConfig{
@@ -165,6 +170,7 @@ func TestJWTController(t *testing.T) {
 	})
 
 	t.Run("Login_non-existing_password_field", func(t *testing.T) {
+		t.Parallel()
 		server, user, logBuffer := prepareAuthenticatorTest(t)
 
 		config := &JWTConfig{
@@ -192,6 +198,7 @@ func TestJWTController(t *testing.T) {
 	})
 
 	t.Run("Login_service_error", func(t *testing.T) {
+		t.Parallel()
 		server, user, logBuffer := prepareAuthenticatorTest(t)
 
 		config := &JWTConfig{
@@ -219,6 +226,7 @@ func TestJWTController(t *testing.T) {
 	})
 
 	t.Run("Login_with_field_override", func(t *testing.T) {
+		t.Parallel()
 		server, user, _ := prepareAuthenticatorTest(t)
 
 		config := &JWTConfig{
@@ -250,6 +258,7 @@ func TestJWTController(t *testing.T) {
 	})
 
 	t.Run("Login_validation", func(t *testing.T) {
+		t.Parallel()
 		server, _, _ := prepareAuthenticatorTest(t)
 
 		config := &JWTConfig{

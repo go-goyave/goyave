@@ -156,7 +156,7 @@ func (s *JWTService) GetPrivateKey(signingMethod jwt.SigningMethod) (any, error)
 		if err != nil {
 			return nil, errwrap.New(err)
 		}
-		pKey, err := jwt.ParseRSAPrivateKeyFromPEM(key)
+		pKey, err := jwt.ParseRSAPrivateKeyFromPEM(key) // TODO cache parsed keys
 		return pKey, errwrap.New(err)
 	case *jwt.SigningMethodECDSA:
 		key, err := s.getKey(s.config.ECDSA.Private)

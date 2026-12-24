@@ -1119,6 +1119,37 @@ func TestValidate(t *testing.T) {
 			},
 		},
 		{
+			desc: "two_dimensional_array_elements_validation_errors",
+			options: &Options{
+				Data: map[string]any{"array": [][]any{{"d", "e", "f"}}},
+				Lang: lang.New().GetDefault(),
+				Rules: RuleSet{
+					{Path: "array", Rules: List{Required(), Array()}},
+					{Path: "array[]", Rules: List{Array(), &testValidator{
+						validateFunc: func(_ Validator, ctx *Context) bool {
+							ctx.AddArrayElementValidationErrors(2, 3)
+							return true
+						},
+					}}},
+					{Path: "array[][]", Rules: List{String()}},
+				},
+			},
+			wantValidationErrors: &Errors{
+				Fields: FieldsErrors{
+					"array": &Errors{
+						Elements: ArrayErrors{
+							0: {
+								Elements: ArrayErrors{
+									2: &Errors{Errors: []string{"validation.rules.test_validator.element"}},
+									3: &Errors{Errors: []string{"validation.rules.test_validator.element"}},
+								},
+							},
+						},
+					},
+				},
+			},
+		},
+		{
 			desc: "type_conversion",
 			options: &Options{
 				Data: map[string]any{"property": "123", "object": map[string]any{"property": "456"}, "array": []any{"7"}, "narray": []any{[]any{1, "8", 3}}},

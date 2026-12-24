@@ -436,7 +436,13 @@ func (v *validator) processAddedErrors(ctx *Context, parentPath *walk.Path, c *w
 	}
 	if len(ctx.arrayElementErrors) > 0 {
 		errorPath := ctx.Field.getErrorPath(parentPath, c)
-		message := v.options.Lang.Get(v.getLangEntry(ctx, validator)+".element", v.processPlaceholders(ctx, translateFieldName(v.options.Lang, ctx.fieldName), validator)...)
+		langEntry := v.getLangEntry(ctx, validator)
+		if !strings.HasSuffix(langEntry, ".element") {
+			// No need to add the element suffix if the target element is inside a n-dimensional array.
+			// The parent will already apply it.
+			langEntry += ".element"
+		}
+		message := v.options.Lang.Get(langEntry, v.processPlaceholders(ctx, translateFieldName(v.options.Lang, ctx.fieldName), validator)...)
 		for _, index := range ctx.arrayElementErrors {
 			i := index
 			elementPath := errorPath.Clone()

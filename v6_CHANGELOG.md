@@ -63,6 +63,7 @@
   - Fixed a bug discarding added errors (`Context.AddValidationError`, `Context.AddValidationErrors`, `Context.AddArrayElementValidationErrors`) when the validator returned false.
   - `Context.AddValidationErrors` with a `nil` `*validation.Errors` no longer panics. It's now a no-op.
   - Fixed a bug with `Context.AddArrayElementValidationErrors` in nested arrays: the message was added to the highest parent instead of the tail of the path.
+  - Fixed a bug with `Context.AddArrayElementValidationErrors` in n-dimensional arrays: the lang entry had the `.element` suffix several time, resulting in incorrect message being displayed to the client.
 - goyave.Registrer doesn't require implementing Composable anymore
 - Composable/Component logics has been removed
 - parse middleware constructor with max upload size parameter

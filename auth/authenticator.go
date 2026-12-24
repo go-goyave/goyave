@@ -43,15 +43,16 @@ type SchemeAuthenticator interface {
 	Scheme() string
 }
 
-// UserService is the dependency of authenticators used to retrieve a user by its "username".
+// UserService is the dependency of authenticators used to retrieve a user by its "subject",
+// referring to the "sub" claim in a JWT.
 //
-// A username is actually any identifier (an ID, a email, a name, etc). It is the responsibility
-// of the service implementation to check the type of the "username" and either convert it or
+// A subject is actually any identifier (an ID, a email, a name, etc). It is the responsibility
+// of the service implementation to check the type of the "subject" and either convert it or
 // return an error simulating a non-existing record ([goyave.NotFoundError]).
 //
 // If the record could not be found, the error returned should be of type [goyave.NotFoundError].
 type UserService[T any] interface {
-	FindByUsername(ctx context.Context, username any) (*T, error) // TODO think again about this interface so username can be a generic type and rename FindBySubject or something. Also should be GetBy because there's only one record
+	GetBySubject(ctx context.Context, subject any) (*T, error)
 }
 
 // Unauthorizer can be implemented by authenticators to define custom behavior when authentication fails.

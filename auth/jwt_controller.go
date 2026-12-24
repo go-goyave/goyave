@@ -92,7 +92,7 @@ func (c *JWTController[T]) Login(response *goyave.Response, request *goyave.Requ
 	username := body[lo.Ternary(c.UsernameRequestField == "", "username", c.UsernameRequestField)].(string)
 	password := body[lo.Ternary(c.PasswordRequestField == "", "password", c.PasswordRequestField)].(string)
 
-	user, err := c.UserService.FindByUsername(request.Context(), username)
+	user, err := c.UserService.GetBySubject(request.Context(), username)
 
 	notFound := isNotFound(err)
 	if err != nil && !notFound {

@@ -56,7 +56,7 @@ func (a *BasicAuthenticator[T]) Authenticate(request *goyave.Request) (*T, error
 		return nil, goyave.Unauthorized(request.Lang.Get("auth.no-credentials-provided"))
 	}
 
-	user, err := a.UserService.FindByUsername(request.Context(), username)
+	user, err := a.UserService.GetBySubject(request.Context(), username)
 
 	notFound := isNotFound(err)
 	if err != nil && !notFound {

@@ -28,7 +28,7 @@ type MockUserService[T any] struct {
 	err  error
 }
 
-func (s MockUserService[T]) FindByUsername(_ context.Context, _ any) (*T, error) {
+func (s MockUserService[T]) GetBySubject(_ context.Context, _ any) (*T, error) {
 	return s.user, s.err
 }
 

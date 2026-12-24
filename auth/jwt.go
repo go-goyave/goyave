@@ -283,7 +283,7 @@ func (a *JWTAuthenticator[T]) Authenticate(request *goyave.Request) (*T, error) 
 			if claimName == "" {
 				claimName = "sub"
 			}
-			user, err := a.UserService.FindByUsername(request.Context(), claims[claimName])
+			user, err := a.UserService.GetBySubject(request.Context(), claims[claimName])
 			if err != nil {
 				if isNotFound(err) {
 					return nil, goyave.Unauthorized(request.Lang.Get("auth.invalid-credentials"))

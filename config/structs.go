@@ -78,6 +78,8 @@ type Server struct {
 	// It can be retrieved with [goyave.dev/goyave/v6.Server.Port]. The chosen port is not reflected in
 	// the configuration.
 	Port int
+	// StopTimeoutMs defines the timeout duration for the context given to [net/http.Server.Shutdown] (in milliseconds).
+	StopTimeoutMs int
 	// WriteTimeoutMs corresponds to [net/http.Server.WriteTimeout] (in milliseconds).
 	WriteTimeoutMs int
 	// ReadTimeoutMs corresponds to [net/http.Server.ReadTimeout] (in milliseconds).
@@ -99,6 +101,7 @@ func (s Server) RuleSet() v.RuleSet {
 		{Path: "Host", Rules: v.List{v.Required(), v.String()}},
 		{Path: "Domain", Rules: v.List{v.String()}},
 		{Path: "Port", Rules: v.List{v.Required(), v.Int(), v.Between(0, 65535)}},
+		{Path: "StopTimeoutMs", Rules: v.List{v.Required(), v.Int(), v.Min(0)}},
 		{Path: "WriteTimeoutMs", Rules: v.List{v.Required(), v.Int(), v.Min(0)}},
 		{Path: "ReadTimeoutMs", Rules: v.List{v.Required(), v.Int(), v.Min(0)}},
 		{Path: "ReadHeaderTimeoutMs", Rules: v.List{v.Required(), v.Int(), v.Min(0)}},
@@ -114,6 +117,7 @@ func (s Server) Default() Server {
 		Host:                    "::1",
 		Domain:                  "",
 		Port:                    8080,
+		StopTimeoutMs:           5000,  // 5s
 		WriteTimeoutMs:          10000, // 10s
 		ReadTimeoutMs:           10000, // 10s
 		ReadHeaderTimeoutMs:     10000, // 10s

@@ -182,6 +182,8 @@ type Server struct {
 
 	otelFilters []TraceFilter
 
+	stopTimeout time.Duration
+
 	port int
 
 	state atomic.Uint32 // 0 -> created, 1 -> preparing, 2 -> ready, 3 -> stopped
@@ -254,6 +256,7 @@ func New(cfg *config.Base, opts Options) (*Server, error) {
 		shutdownHooks:   []func(*Server){},
 		host:            host,
 		port:            port,
+		stopTimeout:     time.Duration(cfg.Server.StopTimeoutMs) * time.Millisecond,
 		logger:          slogger,
 		otelTracer:      tracer,
 		otelMeters:      meters,
@@ -470,6 +473,9 @@ func (s *Server) Start() error {
 // Stop gracefully shuts down the server without interrupting any
 // active connections.
 //
+// This operation has a timeout defined by [config.Server.StopTimeoutMs].
+// See [http.Server.Shutdown] for more details.
+//
 // `Stop` does not attempt to close nor wait for hijacked
 // connections such as WebSockets. The caller of `Stop` should
 // separately notify such long-lived connections of shutdown and wait
@@ -493,7 +499,7 @@ func (s *Server) Stop() {
 		signal.Stop(s.sigChannel)
 		close(s.sigChannel)
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second) // TODO config stop timeout
+	ctx, cancel := context.WithTimeout(context.Background(), s.stopTimeout)
 	defer cancel()
 	err := s.server.Shutdown(ctx)
 	if err != nil {

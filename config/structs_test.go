@@ -37,6 +37,7 @@ func TestDefault(t *testing.T) {
 			Host:                    "::1",
 			Domain:                  "",
 			Port:                    8080,
+			StopTimeoutMs:           5000,  // 5s
 			WriteTimeoutMs:          10000, // 10s
 			ReadTimeoutMs:           10000, // 10s
 			ReadHeaderTimeoutMs:     10000, // 10s

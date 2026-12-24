@@ -43,6 +43,7 @@
   - Removed the RegisterRoutes method. Unnecessary complexity. Register routes using `server.Router()` instead. You can more easily pass your services to your controllers too
   - Router regex cache is cleared on Start.
   - Added `Router.WriteTimeout`, `Router.ReadTimeout`, `Route.WriteTimeout` and `Route.ReadTimeout`, which allow overriding the server's default read/write timeouts on a subrouter/route basis.
+  - Added `config.Server.StopTimeoutMs` to define the timeout context given to `http.Server.Shutdown` when calling `Server.Stop`. Default value of 5s unchanged.
 - Route and Router Meta now use struct keys instead of strings, just like `Request.Extra`. This makes for stronger typing, eliminates collision risks and allows packages to control whether the meta should be accessible outside the package or not (using exported or unexported symbols).
 - websocket: New() now takes a configuration struct as parameter
 - validation:

@@ -58,6 +58,7 @@
   - Unique/Exist/UniqueArray/ExistArray modified to take a function as parameter (often a service method). Decoupling DB from presentation layer.
   - added context.Found which indicates if the field is present or not in the request. RequiredValidator and RequiredIfValidator have been updated to only pass if the field is found. This changes the edge case where a required nullable field isn't provided but the validation still passes. 
   - URL validator no longer accept empty host, empty scheme or "*". 
+  - Same/Different validators now skip files like their documentation states.
 - goyave.Registrer doesn't require implementing Composable anymore
 - Composable/Component logics has been removed
 - parse middleware constructor with max upload size parameter

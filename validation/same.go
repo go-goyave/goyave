@@ -9,10 +9,11 @@ import (
 )
 
 // SameValidator validates the field under validation is strictly equal to the field identified
-// by the given path. Values of different types are never equal. Files are not checked and will never pass this validator.
+// by the given path. Values of different types are never equal.
 // For arrays, objects and numbers, the values are compared using [reflect.DeepEqual].
 // For numbers, make sure the two compared numbers have the same type. A `uint` with value `1` will be considered
 // different from an `int` with value `1`.
+// Files and unsupported types are not checked and never pass this validator.
 type SameValidator struct {
 	Path *walk.Path
 	BaseValidator
@@ -23,7 +24,7 @@ func (v *SameValidator) Validate(ctx *Context) bool {
 	fieldType := GetFieldType(ctx.Value)
 	ok := true
 
-	if fieldType == FieldTypeUnsupported { // FIXME should skip files too
+	if fieldType == FieldTypeUnsupported || fieldType == FieldTypeFile {
 		// We cannot validate this field
 		return false
 	}
@@ -69,11 +70,11 @@ func (v *SameValidator) MessagePlaceholders(c *Context) []string {
 }
 
 // Same validates the field under validation is strictly equal to the field identified
-// by the given path. Values of different types are never equal. Files are not checked
-// and will never pass this validator.
+// by the given path. Values of different types are never equal.
 // For arrays, objects and numbers, the values are compared using [reflect.DeepEqual].
 // For numbers, make sure the two compared numbers have the same type. A `uint` with value `1` will be considered
 // different from an `int` with value `1`.
+// Files and unsupported types are not checked and never pass this validator.
 func Same(path string) *SameValidator {
 	p, err := walk.Parse(path)
 	if err != nil {

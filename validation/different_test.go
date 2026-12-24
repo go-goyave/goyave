@@ -5,6 +5,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"goyave.dev/goyave/v6/lang"
+	"goyave.dev/goyave/v6/util/fsutil"
 )
 
 func TestDifferentValidator(t *testing.T) {
@@ -57,6 +58,9 @@ func TestDifferentValidator(t *testing.T) {
 		{desc: "nil with string", data: makeComparisonData("ab"), value: nil, want: true},
 		{desc: "not found", data: map[string]any{"object": map[string]any{}}, value: "abc", want: false},
 		{desc: "empty array", data: makeComparisonData(), value: "abc", want: true},
+
+		// Cannot validate files
+		{desc: "files", data: makeComparisonData([]fsutil.File{{MIMEType: "text/plain"}}), value: []fsutil.File{{MIMEType: "text/csv"}}, want: true},
 	}
 
 	for _, c := range cases {

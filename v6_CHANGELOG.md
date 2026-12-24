@@ -79,6 +79,7 @@
   - config basic authenticator now takes a BasicConfig parameter
   - RSA and ECDSA public and private key parsing errors are now wrapped with errwrap.
   - `UserService.FindByUsername` renamed to `UserService.GetBySubject`. The method is supposed to return a single record, according to Goyave naming conventions, it is supposed to start with "Get". The subject is not always a username so the "username" param has been renamed to "subject".
+  - The JWT service now caches parsed keys instead of raw keys. This avoids having to re-parse the keys for every single request. 
 - testutil
   - NewTestServer removed. NewTestServerWithOptions renamed NewTestServer.
   - NewTestServer doesn't load configuration from files anymore. It only loads the default values `config.LoadDefault()` (but replace port with 0 for auto assignment) if no Config is provided in the options.

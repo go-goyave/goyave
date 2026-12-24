@@ -127,44 +127,48 @@ func (s *JWTService) GenerateTokenWithClaims(claims jwt.MapClaims, signingMethod
 	return result, errwrap.New(err)
 }
 
-// getKey read the file from the service's filesystem and returns the raw data.
-// The returned data isn't usable directly, it needs to be parsed first. Parsing
-// depends on the signing method.
+// getKey read the file from the service's filesystem, parses the key with the given
+// `parseFn` and returns the parsed key.
 // The key is expected to be PEM-encoded.
 //
-// To optimize subsequent requests and avoid IO for keys that are stored on the
-// disk, the keys are cached.
-func (s *JWTService) getKey(filePath string) ([]byte, error) {
+// Parsed keys are cached with their `filePath` as cache key. This improves performance
+// by avoiding having to read the file and parse the key on every request.
+func (s *JWTService) getKey[T any](filePath string, parseFn func(rawKey []byte) (T, error)) (T, error) {
 	if k, ok := s.cache.Load(filePath); ok {
-		return k.([]byte), nil
+		return k.(T), nil
 	}
 
-	key, err := fs.ReadFile(s.fs, filePath)
+	rawKey, err := fs.ReadFile(s.fs, filePath)
 	if err != nil {
-		return nil, errwrap.New(err)
+		var zero T
+		return zero, errwrap.New(err)
+	}
+
+	key, err := parseFn(rawKey)
+	if err != nil {
+		var zero T
+		return zero, errwrap.New(err)
 	}
 
 	s.cache.Store(filePath, key)
-	return key, errwrap.New(err)
+	return key, nil
 }
 
 // GetPrivateKey loads the private key that corresponds to the given `signingMethod`.
 func (s *JWTService) GetPrivateKey(signingMethod jwt.SigningMethod) (any, error) {
 	switch signingMethod.(type) {
 	case *jwt.SigningMethodRSA:
-		key, err := s.getKey(s.config.RSA.Private)
+		key, err := s.getKey(s.config.RSA.Private, jwt.ParseRSAPrivateKeyFromPEM)
 		if err != nil {
 			return nil, errwrap.New(err)
 		}
-		pKey, err := jwt.ParseRSAPrivateKeyFromPEM(key) // TODO cache parsed keys
-		return pKey, errwrap.New(err)
+		return key, nil
 	case *jwt.SigningMethodECDSA:
-		key, err := s.getKey(s.config.ECDSA.Private)
+		key, err := s.getKey(s.config.ECDSA.Private, jwt.ParseECPrivateKeyFromPEM)
 		if err != nil {
 			return nil, errwrap.New(err)
 		}
-		pKey, err := jwt.ParseECPrivateKeyFromPEM(key)
-		return pKey, errwrap.New(err)
+		return key, nil
 	case *jwt.SigningMethodHMAC:
 		return []byte(s.config.Secret), nil
 	default:
@@ -176,19 +180,17 @@ func (s *JWTService) GetPrivateKey(signingMethod jwt.SigningMethod) (any, error)
 func (s *JWTService) GetPublicKey(signingMethod jwt.SigningMethod) (any, error) {
 	switch signingMethod.(type) {
 	case *jwt.SigningMethodRSA:
-		key, err := s.getKey(s.config.RSA.Public)
+		key, err := s.getKey(s.config.RSA.Public, jwt.ParseRSAPublicKeyFromPEM)
 		if err != nil {
 			return nil, errwrap.New(err)
 		}
-		pKey, err := jwt.ParseRSAPublicKeyFromPEM(key)
-		return pKey, errwrap.New(err)
+		return key, nil
 	case *jwt.SigningMethodECDSA:
-		key, err := s.getKey(s.config.ECDSA.Public)
+		key, err := s.getKey(s.config.ECDSA.Public, jwt.ParseECPublicKeyFromPEM)
 		if err != nil {
 			return nil, errwrap.New(err)
 		}
-		pKey, err := jwt.ParseECPublicKeyFromPEM(key)
-		return pKey, errwrap.New(err)
+		return key, nil
 	case *jwt.SigningMethodHMAC:
 		return []byte(s.config.Secret), nil
 	default:

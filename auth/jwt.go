@@ -220,13 +220,37 @@ func (s *JWTService) keyFunc(signingMethod jwt.SigningMethod) jwt.Keyfunc {
 	}
 }
 
-// Parse a JWT in string form using the given signingMethod. If the JWT isn't signed with the same
-// method, an error is returned.
-//
-// Note that only errors of type [*errwrap.Error] returned by this function should be considered as
-// system errors. Other error types simply represent user errors (invalid token, unexpected signing method, ...)
-func (s *JWTService) Parse(tokenString string, signingMethod jwt.SigningMethod) (*jwt.Token, error) {
-	return jwt.Parse(tokenString, s.keyFunc(signingMethod))
+// TokenSource function collecting the JWT. The token is usually stored
+// in a header (`Authorization: Bearer`) or in a cookie.
+type TokenSource func(request *goyave.Request) (string, bool)
+
+// TokenSourceBearer a [TokenSource] retrieving the JWT from the headers via [goyave.Request.BearerToken].
+func TokenSourceBearer(request *goyave.Request) (string, bool) {
+	return request.BearerToken()
+}
+
+type jwtAuthenticatorOptions struct {
+	tokenSource   TokenSource
+	signingMethod jwt.SigningMethod
+}
+
+// JWTAuthenticatorOption option for [NewJWTAuthenticator].
+type JWTAuthenticatorOption func(opts *jwtAuthenticatorOptions)
+
+// WithSigningMethod defines the signing method used by the [JWTAuthenticator] to verify the token.
+// Defaults to [jwt.SigningMethodHS256].
+func WithSigningMethod(signingMethod jwt.SigningMethod) JWTAuthenticatorOption {
+	return func(opts *jwtAuthenticatorOptions) {
+		opts.signingMethod = signingMethod
+	}
+}
+
+// WithTokenSource defines the [TokenSource] used by the [JWTAuthenticator] to retrieve the token.
+// Defaults to [TokenSourceBearer].
+func WithTokenSource(tokenSource TokenSource) JWTAuthenticatorOption {
+	return func(opts *jwtAuthenticatorOptions) {
+		opts.tokenSource = tokenSource
+	}
 }
 
 // JWTAuthenticator implementation of Authenticator using a JSON Web Token.
@@ -237,7 +261,12 @@ type JWTAuthenticator[T any] struct {
 
 	UserService UserService[T]
 
+	// TokenSource used to retrieve the token.
+	// Defaults to [TokenSourceBearer].
+	TokenSource TokenSource
+
 	// SigningMethod expected by this authenticator when parsing JWT.
+	// Defaults to [jwt.SigningMethodHS256].
 	SigningMethod jwt.SigningMethod
 
 	// ClaimName the name of the claim used to retrieve the user.
@@ -253,12 +282,22 @@ type JWTAuthenticator[T any] struct {
 // NewJWTAuthenticator create a new authenticator for the JSON Web Token authentication flow.
 //
 // The T parameter represents the user DTO and should not be a pointer.
-func NewJWTAuthenticator[T any](jwtService *JWTService, userService UserService[T], signingMethod jwt.SigningMethod) *JWTAuthenticator[T] {
-	return &JWTAuthenticator[T]{
+func NewJWTAuthenticator[T any](jwtService *JWTService, userService UserService[T], opts ...JWTAuthenticatorOption) *JWTAuthenticator[T] {
+	authenticatorOpts := &jwtAuthenticatorOptions{
+		tokenSource:   TokenSourceBearer,
+		signingMethod: jwt.SigningMethodHS256,
+	}
+	for _, o := range opts {
+		o(authenticatorOpts)
+	}
+
+	a := &JWTAuthenticator[T]{
 		JWTService:    jwtService,
 		UserService:   userService,
-		SigningMethod: signingMethod,
+		TokenSource:   authenticatorOpts.tokenSource,
+		SigningMethod: authenticatorOpts.signingMethod,
 	}
+	return a
 }
 
 // Authenticate fetch the user corresponding to the token
@@ -267,7 +306,7 @@ func NewJWTAuthenticator[T any](jwtService *JWTService, userService UserService[
 //
 // If the token is valid and has claims, those claims will be added to [goyave.Request.Extra] with the key [ExtraJWTClaims].
 func (a *JWTAuthenticator[T]) Authenticate(request *goyave.Request) (*T, error) {
-	tokenString, ok := request.BearerToken()
+	tokenString, ok := a.TokenSource(request)
 	if tokenString == "" || !ok {
 		if a.Optional {
 			return nil, nil

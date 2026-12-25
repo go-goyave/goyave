@@ -70,8 +70,11 @@
 - parse middleware constructor with max upload size parameter
 - parse middleware doesn't parse query a second time if it's already parsed
 - auth
-  - jwt authenticator now takes a jwtservice as parameter directly and JWTService is exported
-  - jwt authenticator now takes a signingMethod parameter
+  - jwt authenticator:
+    - now takes a `JWTService` as parameter directly and JWTService is exported
+    - now takes variadic options if you want to customize the signing method and token source
+    - now uses `jwt.SigningMethodHS256` as a default signing method if no signing method specified
+    - sources the token from the Authorization: Bearer header by default if no `TokenSource` option is specified
   - jwt controller now takes a jwtservice as parameter directly and JWTService is exported
   - jwtservice: GetKey removed, use GetPrivateKey or GetPublicKey instead
   - authenticator: encourage the use of ClientError. *errwrap.Error is now considered a system error. Don't use panic inside authenticators anymore.

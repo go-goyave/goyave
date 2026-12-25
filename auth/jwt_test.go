@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"net/http"
 	"path"
+	"reflect"
 	"testing"
 	"time"
 
@@ -173,6 +174,29 @@ func TestJWTService(t *testing.T) {
 }
 
 func TestJWTAuthenticator(t *testing.T) {
+	t.Run("Default_values", func(t *testing.T) {
+		jwtService := NewJWTService(&JWTConfig{}, &osfs.FS{})
+		mockUserService := &MockUserService[TestUser]{}
+		a := NewJWTAuthenticator(jwtService, mockUserService)
+		assert.Same(t, jwtService, a.JWTService)
+		assert.Same(t, mockUserService, a.UserService)
+		assert.Equal(t, reflect.ValueOf(TokenSourceBearer).Pointer(), reflect.ValueOf(a.TokenSource).Pointer())
+		assert.Same(t, jwt.SigningMethodHS256, a.SigningMethod)
+	})
+
+	t.Run("Options", func(t *testing.T) {
+		jwtService := NewJWTService(&JWTConfig{}, &osfs.FS{})
+		mockUserService := &MockUserService[TestUser]{}
+
+		src := func(_ *goyave.Request) (string, bool) { return "", true }
+
+		a := NewJWTAuthenticator(jwtService, mockUserService, WithTokenSource(src), WithSigningMethod(jwt.SigningMethodES256))
+		assert.Same(t, jwtService, a.JWTService)
+		assert.Same(t, mockUserService, a.UserService)
+		assert.Equal(t, reflect.ValueOf(src).Pointer(), reflect.ValueOf(a.TokenSource).Pointer())
+		assert.Same(t, jwt.SigningMethodES256, a.SigningMethod)
+	})
+
 	t.Run("success_hs256", func(t *testing.T) {
 		t.Parallel()
 		server, user, _ := prepareAuthenticatorTest(t)
@@ -183,7 +207,7 @@ func TestJWTAuthenticator(t *testing.T) {
 		}
 		jwtService := NewJWTService(config, &osfs.FS{})
 		mockUserService := &MockUserService[TestUser]{user: user}
-		authenticator := Middleware(NewJWTAuthenticator(jwtService, mockUserService, jwt.SigningMethodHS256))
+		authenticator := Middleware(NewJWTAuthenticator(jwtService, mockUserService, WithTokenSource(TokenSourceBearer), WithSigningMethod(jwt.SigningMethodHS256)))
 
 		token, err := jwtService.GenerateToken(user.Email)
 		require.NoError(t, err)
@@ -216,7 +240,7 @@ func TestJWTAuthenticator(t *testing.T) {
 		}
 		jwtService := NewJWTService(config, &osfs.FS{})
 		mockUserService := &MockUserService[TestUser]{user: user}
-		a := NewJWTAuthenticator(jwtService, mockUserService, jwt.SigningMethodRS256)
+		a := NewJWTAuthenticator(jwtService, mockUserService, WithTokenSource(TokenSourceBearer), WithSigningMethod(jwt.SigningMethodRS256))
 		authenticator := Middleware(a)
 
 		token, err := jwtService.GenerateTokenWithClaims(jwt.MapClaims{"sub": user.Email}, jwt.SigningMethodRS256)
@@ -251,7 +275,7 @@ func TestJWTAuthenticator(t *testing.T) {
 		jwtService := NewJWTService(config, &osfs.FS{})
 
 		mockUserService := &MockUserService[TestUser]{user: user}
-		a := NewJWTAuthenticator(jwtService, mockUserService, jwt.SigningMethodES256)
+		a := NewJWTAuthenticator(jwtService, mockUserService, WithTokenSource(TokenSourceBearer), WithSigningMethod(jwt.SigningMethodES256))
 		authenticator := Middleware(a)
 
 		token, err := jwtService.GenerateTokenWithClaims(jwt.MapClaims{"sub": user.Email}, jwt.SigningMethodES256)
@@ -281,7 +305,7 @@ func TestJWTAuthenticator(t *testing.T) {
 		}
 		jwtService := NewJWTService(config, &osfs.FS{})
 		mockUserService := &MockUserService[TestUser]{}
-		authenticator := Middleware(NewJWTAuthenticator(jwtService, mockUserService, jwt.SigningMethodHS256))
+		authenticator := Middleware(NewJWTAuthenticator(jwtService, mockUserService, WithTokenSource(TokenSourceBearer), WithSigningMethod(jwt.SigningMethodHS256)))
 
 		request := server.NewTestRequest(http.MethodGet, "/protected", nil)
 		request.Request().Header.Set("Authorization", "Bearer invalidtoken")
@@ -308,7 +332,7 @@ func TestJWTAuthenticator(t *testing.T) {
 		}
 		jwtService := NewJWTService(config, &osfs.FS{})
 		mockUserService := &MockUserService[TestUser]{}
-		authenticator := Middleware(NewJWTAuthenticator(jwtService, mockUserService, jwt.SigningMethodHS256))
+		authenticator := Middleware(NewJWTAuthenticator(jwtService, mockUserService, WithTokenSource(TokenSourceBearer), WithSigningMethod(jwt.SigningMethodHS256)))
 
 		token, err := jwtService.GenerateTokenWithClaims(jwt.MapClaims{
 			"sub": user.Email,
@@ -341,7 +365,7 @@ func TestJWTAuthenticator(t *testing.T) {
 		}
 		jwtService := NewJWTService(config, &osfs.FS{})
 		mockUserService := &MockUserService[TestUser]{}
-		authenticator := Middleware(NewJWTAuthenticator(jwtService, mockUserService, jwt.SigningMethodHS256))
+		authenticator := Middleware(NewJWTAuthenticator(jwtService, mockUserService, WithTokenSource(TokenSourceBearer), WithSigningMethod(jwt.SigningMethodHS256)))
 
 		token, err := jwtService.GenerateTokenWithClaims(jwt.MapClaims{
 			"sub": user.Email,
@@ -376,7 +400,7 @@ func TestJWTAuthenticator(t *testing.T) {
 		mockUserService := &MockUserService[TestUser]{
 			err: goyave.ErrNotFound,
 		}
-		authenticator := Middleware(NewJWTAuthenticator(jwtService, mockUserService, jwt.SigningMethodHS256))
+		authenticator := Middleware(NewJWTAuthenticator(jwtService, mockUserService, WithTokenSource(TokenSourceBearer), WithSigningMethod(jwt.SigningMethodHS256)))
 
 		token, err := jwtService.GenerateToken("notjohndoe@example.org")
 		require.NoError(t, err)
@@ -406,7 +430,7 @@ func TestJWTAuthenticator(t *testing.T) {
 		}
 		jwtService := NewJWTService(config, &osfs.FS{})
 		mockUserService := &MockUserService[TestUser]{err: fmt.Errorf("service_error")}
-		authenticator := Middleware(NewJWTAuthenticator(jwtService, mockUserService, jwt.SigningMethodHS256))
+		authenticator := Middleware(NewJWTAuthenticator(jwtService, mockUserService, WithTokenSource(TokenSourceBearer), WithSigningMethod(jwt.SigningMethodHS256)))
 
 		token, err := jwtService.GenerateToken("notjohndoe@example.org")
 		require.NoError(t, err)
@@ -436,7 +460,7 @@ func TestJWTAuthenticator(t *testing.T) {
 		}
 		jwtService := NewJWTService(config, &osfs.FS{})
 		mockUserService := &MockUserService[TestUser]{}
-		a := NewJWTAuthenticator(jwtService, mockUserService, jwt.SigningMethodHS256)
+		a := NewJWTAuthenticator(jwtService, mockUserService, WithTokenSource(TokenSourceBearer), WithSigningMethod(jwt.SigningMethodHS256))
 		authenticator := Middleware(a)
 
 		token, err := jwtService.GenerateTokenWithClaims(jwt.MapClaims{"sub": "johndoe@example.org"}, jwt.SigningMethodRS256)
@@ -467,7 +491,7 @@ func TestJWTAuthenticator(t *testing.T) {
 		}
 		jwtService := NewJWTService(config, &osfs.FS{})
 		mockUserService := &MockUserService[TestUser]{}
-		a := NewJWTAuthenticator(jwtService, mockUserService, jwt.SigningMethodRS256)
+		a := NewJWTAuthenticator(jwtService, mockUserService, WithTokenSource(TokenSourceBearer), WithSigningMethod(jwt.SigningMethodRS256))
 		authenticator := Middleware(a)
 
 		token, err := jwtService.GenerateToken("johndoe@example.org")
@@ -498,7 +522,7 @@ func TestJWTAuthenticator(t *testing.T) {
 		}
 		jwtService := NewJWTService(config, &osfs.FS{})
 		mockUserService := &MockUserService[TestUser]{}
-		a := NewJWTAuthenticator(jwtService, mockUserService, jwt.SigningMethodES256)
+		a := NewJWTAuthenticator(jwtService, mockUserService, WithTokenSource(TokenSourceBearer), WithSigningMethod(jwt.SigningMethodES256))
 		authenticator := Middleware(a)
 
 		token, err := jwtService.GenerateToken("johndoe@example.org")
@@ -529,7 +553,7 @@ func TestJWTAuthenticator(t *testing.T) {
 		}
 		jwtService := NewJWTService(config, &osfs.FS{})
 		mockUserService := &MockUserService[TestUser]{}
-		a := NewJWTAuthenticator(jwtService, mockUserService, jwt.SigningMethodPS256)
+		a := NewJWTAuthenticator(jwtService, mockUserService, WithTokenSource(TokenSourceBearer), WithSigningMethod(jwt.SigningMethodPS256))
 		authenticator := Middleware(a)
 
 		token, err := jwtService.GenerateToken("johndoe@example.org")
@@ -554,7 +578,7 @@ func TestJWTAuthenticator(t *testing.T) {
 		}
 		jwtService := NewJWTService(config, &osfs.FS{})
 		mockUserService := &MockUserService[TestUser]{}
-		authenticator := Middleware(NewJWTAuthenticator(jwtService, mockUserService, jwt.SigningMethodHS256))
+		authenticator := Middleware(NewJWTAuthenticator(jwtService, mockUserService, WithTokenSource(TokenSourceBearer), WithSigningMethod(jwt.SigningMethodHS256)))
 
 		request := server.NewTestRequest(http.MethodGet, "/protected", nil)
 		request.Route = &goyave.Route{Meta: map[any]any{MetaAuth{}: true}}
@@ -582,7 +606,7 @@ func TestJWTAuthenticator(t *testing.T) {
 		mockUserService := &MockUserService[TestUser]{
 			user: user,
 		}
-		a := NewJWTAuthenticator(jwtService, mockUserService, jwt.SigningMethodHS256)
+		a := NewJWTAuthenticator(jwtService, mockUserService, WithTokenSource(TokenSourceBearer), WithSigningMethod(jwt.SigningMethodHS256))
 		a.Optional = true
 		authenticator := Middleware(a)
 
@@ -612,7 +636,7 @@ func TestJWTAuthenticator(t *testing.T) {
 		}
 		jwtService := NewJWTService(config, &osfs.FS{})
 		mockUserService := &MockUserService[TestUser]{}
-		a := NewJWTAuthenticator(jwtService, mockUserService, jwt.SigningMethodHS256)
+		a := NewJWTAuthenticator(jwtService, mockUserService, WithTokenSource(TokenSourceBearer), WithSigningMethod(jwt.SigningMethodHS256))
 		a.Optional = true
 		authenticator := MiddlewareWithRealm(a, "custom realm")
 
@@ -641,7 +665,7 @@ func TestJWTAuthenticator(t *testing.T) {
 		}
 		jwtService := NewJWTService(config, &osfs.FS{})
 		mockUserService := &MockUserService[TestUser]{}
-		a := NewJWTAuthenticator(jwtService, mockUserService, jwt.SigningMethodHS256)
+		a := NewJWTAuthenticator(jwtService, mockUserService, WithTokenSource(TokenSourceBearer), WithSigningMethod(jwt.SigningMethodHS256))
 		a.Optional = true
 		authenticator := Middleware(a)
 

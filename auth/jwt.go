@@ -41,7 +41,7 @@ func (c JWTConfig) RuleSet() validation.RuleSet {
 	return validation.RuleSet{
 		{Path: validation.CurrentElement, Rules: validation.List{validation.Object()}},
 		{Path: "Expiry", Rules: validation.List{validation.Required(), validation.Int(), validation.Min(0)}},
-		{Path: "Secret", Rules: validation.List{validation.Required(), validation.String()}},
+		{Path: "Secret", Rules: validation.List{validation.String()}},
 		{Path: "RSA", Rules: c.RSA.RuleSet()},
 		{Path: "ECDSA", Rules: c.ECDSA.RuleSet()},
 	}

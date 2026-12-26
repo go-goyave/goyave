@@ -91,7 +91,6 @@
   - NewTestRequest now takes a context parameter
   - test server NewTestRequest uses the server's context
   - NewTestServer takes testutil.Options instead of goyave.Options.
-  - TODO document how to test log output and how to output logs to testing.T.Output
   - UserFromContext now returns T instead of *T, making it compatible with interfaces.
 - util/walk: `Path.Clone` now creates a new pointer for the name and index instead of copying the pointer of the original path directly.
 - Improved documentation by using links
@@ -164,3 +163,4 @@ TODO document how to use database.New with sqlmock (NewWithConn)
 TODO deprecation notices for v5.
 TODO update copier lib
 TODO preload docs page
+TODO testutil: document how to test log output and how to output logs to testing.T.Output

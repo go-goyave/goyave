@@ -222,6 +222,10 @@ func (s *JWTService) keyFunc(signingMethod jwt.SigningMethod) jwt.Keyfunc {
 
 // TokenSource function collecting the JWT. The token is usually stored
 // in a header (`Authorization: Bearer`) or in a cookie.
+//
+// The second return value indicates if a token was found or not.
+// A token can be found but be an empty string. In that case, the token
+// is considered as absent.
 type TokenSource func(request *goyave.Request) (string, bool)
 
 // TokenSourceBearer a [TokenSource] retrieving the JWT from the headers via [goyave.Request.BearerToken].

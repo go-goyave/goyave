@@ -136,5 +136,5 @@ func (c *JWTController[T]) defaultTokenFunc(r *goyave.Request, _ *T) (string, er
 	}
 	body := r.Data.(map[string]any)
 	usernameField := lo.Ternary(c.UsernameRequestField == "", "username", c.UsernameRequestField)
-	return c.JWTService.GenerateTokenWithClaims(jwt.MapClaims{"sub": body[usernameField]}, signingMethod)
+	return c.JWTService.GenerateToken(signingMethod, jwt.MapClaims{"sub": body[usernameField]})
 }

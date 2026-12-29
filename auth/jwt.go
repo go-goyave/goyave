@@ -4,7 +4,6 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
-	"maps"
 	"sync"
 	"time"
 
@@ -14,6 +13,7 @@ import (
 	"goyave.dev/goyave/v6/validation"
 
 	"goyave.dev/goyave/v6/util/errwrap"
+	"goyave.dev/goyave/v6/util/typeutil"
 )
 
 // TODO feature support for golang-jwt/jwt/v5 + more flexibility (more signing methods, don't assume HS256 would be the default everywhere, OIDC discovery, OAuth compatibility or overkill?)
@@ -87,44 +87,56 @@ func NewJWTService(config *JWTConfig, fs fs.FS) *JWTService {
 }
 
 // GenerateToken generate a new JWT.
-// The token is created using the HMAC SHA256 method and signed using
-// the [JWTConfig.Secret] config entry.
-// The token is set to expire in the amount of seconds defined by
-// the [JWTConfig.Expiry] config entry.
 //
-// The generated token will contain the following claims:
-//   - `sub`: has the value of the `username` parameter
-//   - `nbf`: "Not before", the current timestamp is used
-//   - `exp`: "Expiry", the current timestamp plus the [JWTConfig.Expiry] config entry.
-func (s *JWTService) GenerateToken(username any) (string, error) {
-	return s.GenerateTokenWithClaims(jwt.MapClaims{"sub": username}, jwt.SigningMethodHS256)
-}
-
-// GenerateTokenWithClaims generates a new JWT with custom claims.
-// The token is set to expire in the amount of seconds defined by
-// the configuration. See [JWTConfig].
+// The token is generated using the given signing method. Depending on the signing method family, the token will be signed with like so:
+//   - HMAC: using [JWTConfig.Secret]
+//   - RSA: using the private key file located at the path defined in [JWTConfig.RSA]'s [KeyPairConfig.Private].
+//   - ECDSA: using the private key file located at the path defined in [JWTConfig.ECDSA]'s [KeyPairConfig.Private].
 //
-// The generated token will also contain the following claims:
-//   - `nbf`: "Not before", the current timestamp is used
-//   - `exp`: "Expiry", the current timestamp plus the [JWTConfig.Expiry] config entry.
+// Registered claims [jwt.RegisteredClaims.IssuedAt] ("iat"), [jwt.RegisteredClaims.NotBefore] ("nbf") and [jwt.RegisteredClaims.ExpiresAt] ("exp")
+// are defined by default based on the value returned by [time.Now] when this method is called.
+// [jwt.RegisteredClaims.ExpiresAt] is calculated with [JWTConfig.Expiry].
+// These default values can be overridden if the given `claims` define them with a non-zero value.
 //
-// `nbf` and `exp` can be overridden if they are set in the `claims` parameter.
-func (s *JWTService) GenerateTokenWithClaims(claims jwt.MapClaims, signingMethod jwt.SigningMethod) (string, error) {
-	exp := time.Duration(s.config.Expiry) * time.Second
-	now := time.Now()
-	customClaims := jwt.MapClaims{
-		"nbf": now.Unix(),          // Not Before
-		"exp": now.Add(exp).Unix(), // Expiry
-	}
-	maps.Copy(customClaims, claims)
-	token := jwt.NewWithClaims(signingMethod, customClaims)
-
+// It is recommended to define [jwt.RegisteredClaims.Subject] so the [Authenticator] knows the user performing the request.
+//
+// If you provide a custom claims type other than [jwt.MapClaims] or [jwt.RegisteredClaims], you must make sure that it can receive
+// the JSON fields "iat", "nbf" and "exp". This is because the base claims set by default are converted into your custom type first
+// so your custom claims can be merged with them.
+//
+// The easiest way to use a custom struct type as claims is to compose with [jwt.RegisteredClaims]. Custom fields should always define a
+// json struct tag for all their fields with a field name and `omitempty`.
+//
+//	 type CustomClaims struct {
+//			CustomField string `json:"custom_field,omitempty"`
+//			jwt.RegisteredClaims
+//		}
+func (s *JWTService) GenerateToken[T jwt.Claims](signingMethod jwt.SigningMethod, claims T, opts ...jwt.TokenOption) (string, error) {
 	key, err := s.GetPrivateKey(signingMethod)
 	if err != nil {
-		return "", err
+		return "", errwrap.New(err)
 	}
-	result, err := token.SignedString(key)
-	return result, errwrap.New(err)
+
+	now := time.Now()
+	exp := time.Duration(s.config.Expiry) * time.Second
+	baseClaims := &jwt.RegisteredClaims{
+		IssuedAt:  jwt.NewNumericDate(now),
+		NotBefore: jwt.NewNumericDate(now),
+		ExpiresAt: jwt.NewNumericDate(now.Add(exp)),
+	}
+	mergedClaims, err := typeutil.Convert[T](baseClaims)
+	if err != nil {
+		return "", errwrap.Errorf("failed to generate JWT: cannot convert base claims into type %T: %w", mergedClaims, err)
+	}
+	typeutil.Copy(&mergedClaims, claims)
+
+	token := jwt.NewWithClaims(signingMethod, mergedClaims, opts...)
+
+	signed, err := token.SignedString(key)
+	if err != nil {
+		return "", errwrap.New(err)
+	}
+	return signed, nil
 }
 
 // getKey read the file from the service's filesystem, parses the key with the given

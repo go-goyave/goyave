@@ -6,6 +6,7 @@ import (
 	"path"
 	"reflect"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
@@ -19,157 +20,163 @@ import (
 
 func TestJWTService(t *testing.T) {
 	t.Run("GenerateToken", func(t *testing.T) {
-		t.Parallel()
-		config := &JWTConfig{
-			Expiry: 20,
-			Secret: "secret",
-		}
-		service := NewJWTService(config, &osfs.FS{})
-
-		now := time.Now()
-		expiry := time.Duration(20) * time.Second
-
-		tokenString, err := service.GenerateToken("johndoe")
-		require.NoError(t, err)
-		parsedToken, err := jwt.Parse(tokenString, func(_ *jwt.Token) (any, error) {
-			return []byte(config.Secret), nil
-		})
-
-		require.NoError(t, err)
-		assert.True(t, parsedToken.Valid)
-		assert.Equal(t, jwt.SigningMethodHS256, parsedToken.Method)
-
-		claims, ok := parsedToken.Claims.(jwt.MapClaims)
-		if assert.True(t, ok) {
-			assert.Equal(t, "johndoe", claims["sub"])
-			assert.GreaterOrEqual(t, float64(now.Unix()), claims["nbf"])
-			assert.True(t, time.Unix(int64(claims["exp"].(float64)), 0).After(now))
-			assert.Equal(t, int64(expiry.Seconds()), int64(claims["exp"].(float64)-claims["nbf"].(float64)))
-		}
-	})
-
-	t.Run("GenerateTokenWithClaims_HS256", func(t *testing.T) {
-		t.Parallel()
-		config := &JWTConfig{
-			Expiry: 20,
-			Secret: "secret",
-		}
-		service := NewJWTService(config, &osfs.FS{})
-
-		now := time.Now()
-		expiry := time.Duration(20) * time.Second
-
-		srcClaims := jwt.MapClaims{
-			"sub":         "johndoe",
-			"customClaim": "customValue",
-		}
-		tokenString, err := service.GenerateTokenWithClaims(srcClaims, jwt.SigningMethodHS256)
-		require.NoError(t, err)
-		parsedToken, err := jwt.Parse(tokenString, func(_ *jwt.Token) (any, error) {
-			return []byte(config.Secret), nil
-		})
-
-		require.NoError(t, err)
-		assert.True(t, parsedToken.Valid)
-		assert.Equal(t, jwt.SigningMethodHS256, parsedToken.Method)
-
-		claims, ok := parsedToken.Claims.(jwt.MapClaims)
-		if assert.True(t, ok) {
-			assert.Equal(t, "johndoe", claims["sub"])
-			assert.Equal(t, "customValue", claims["customClaim"])
-			assert.GreaterOrEqual(t, float64(now.Unix()), claims["nbf"])
-			assert.True(t, time.Unix(int64(claims["exp"].(float64)), 0).After(now))
-			assert.Equal(t, int64(expiry.Seconds()), int64(claims["exp"].(float64)-claims["nbf"].(float64)))
-		}
-	})
-
-	t.Run("GenerateTokenWithClaims_RSA", func(t *testing.T) {
-		t.Parallel()
 		rootDir := testutil.FindRootDirectory()
-		config := &JWTConfig{
-			Expiry: 20,
-			RSA: KeyPairConfig{
-				Public:  path.Join(rootDir, "resources/rsa/public.pem"),
-				Private: path.Join(rootDir, "resources/rsa/private.pem"),
+		cases := []struct {
+			desc          string
+			config        *JWTConfig
+			signingMethod jwt.SigningMethod
+		}{
+			{
+				desc: "HMAC",
+				config: &JWTConfig{
+					Expiry: 20,
+					Secret: "secret",
+				},
+				signingMethod: jwt.SigningMethodHS256,
+			},
+			{
+				desc: "RSA",
+				config: &JWTConfig{
+					Expiry: 20,
+					RSA: KeyPairConfig{
+						Public:  path.Join(rootDir, "resources/rsa/public.pem"),
+						Private: path.Join(rootDir, "resources/rsa/private.pem"),
+					},
+				},
+				signingMethod: jwt.SigningMethodRS256,
+			},
+			{
+				desc: "ECSDA",
+				config: &JWTConfig{
+					Expiry: 20,
+					ECDSA: KeyPairConfig{
+						Public:  path.Join(rootDir, "resources/ecdsa/public.pem"),
+						Private: path.Join(rootDir, "resources/ecdsa/private.pem"),
+					},
+				},
+				signingMethod: jwt.SigningMethodES256,
 			},
 		}
-		service := NewJWTService(config, &osfs.FS{})
 
-		now := time.Now()
-		expiry := time.Duration(20) * time.Second
+		for _, c := range cases {
+			t.Run(c.desc, func(t *testing.T) {
+				t.Parallel()
+				synctest.Test(t, func(t *testing.T) {
+					service := NewJWTService(c.config, &osfs.FS{})
 
-		srcClaims := jwt.MapClaims{
-			"sub":         "johndoe",
-			"customClaim": "customValue",
-		}
-		tokenString, err := service.GenerateTokenWithClaims(srcClaims, jwt.SigningMethodRS256)
-		require.NoError(t, err)
-		parsedToken, err := jwt.Parse(tokenString, func(_ *jwt.Token) (any, error) {
-			return service.GetPublicKey(jwt.SigningMethodRS256)
-		})
+					now := time.Now()
+					expiry := time.Duration(20) * time.Second
 
-		require.NoError(t, err)
-		assert.True(t, parsedToken.Valid)
-		assert.Equal(t, jwt.SigningMethodRS256, parsedToken.Method)
+					type CustomClaims struct {
+						CustomField string `json:"custom_field,omitempty"`
+						jwt.RegisteredClaims
+					}
+					inputClaims := CustomClaims{
+						CustomField: "test",
+						Subject:     "johndoe",
+					}
 
-		claims, ok := parsedToken.Claims.(jwt.MapClaims)
-		if assert.True(t, ok) {
-			assert.Equal(t, "johndoe", claims["sub"])
-			assert.Equal(t, "customValue", claims["customClaim"])
-			assert.GreaterOrEqual(t, float64(now.Unix()), claims["nbf"])
-			assert.True(t, time.Unix(int64(claims["exp"].(float64)), 0).After(now))
-			assert.Equal(t, int64(expiry.Seconds()), int64(claims["exp"].(float64)-claims["nbf"].(float64)))
-		}
-	})
+					tokenString, err := service.GenerateToken(c.signingMethod, inputClaims)
+					require.NoError(t, err)
+					parsedToken, err := jwt.ParseWithClaims(tokenString, &CustomClaims{}, service.keyFunc(c.signingMethod))
 
-	t.Run("GenerateTokenWithClaims_ECDSA", func(t *testing.T) {
-		t.Parallel()
-		rootDir := testutil.FindRootDirectory()
-		config := &JWTConfig{
-			Expiry: 20,
-			ECDSA: KeyPairConfig{
-				Public:  path.Join(rootDir, "resources/ecdsa/public.pem"),
-				Private: path.Join(rootDir, "resources/ecdsa/private.pem"),
-			},
-		}
-		service := NewJWTService(config, &osfs.FS{})
+					require.NoError(t, err)
+					assert.True(t, parsedToken.Valid)
+					assert.Equal(t, c.signingMethod, parsedToken.Method)
 
-		now := time.Now()
-		expiry := time.Duration(20) * time.Second
-
-		srcClaims := jwt.MapClaims{
-			"sub":         "johndoe",
-			"customClaim": "customValue",
-		}
-		tokenString, err := service.GenerateTokenWithClaims(srcClaims, jwt.SigningMethodES256)
-		require.NoError(t, err)
-		parsedToken, err := jwt.Parse(tokenString, func(_ *jwt.Token) (any, error) {
-			return service.GetPublicKey(jwt.SigningMethodES256)
-		})
-
-		require.NoError(t, err)
-		assert.True(t, parsedToken.Valid)
-		assert.Equal(t, jwt.SigningMethodES256, parsedToken.Method)
-
-		claims, ok := parsedToken.Claims.(jwt.MapClaims)
-		if assert.True(t, ok) {
-			assert.Equal(t, "johndoe", claims["sub"])
-			assert.Equal(t, "customValue", claims["customClaim"])
-			assert.GreaterOrEqual(t, float64(now.Unix()), claims["nbf"])
-			assert.True(t, time.Unix(int64(claims["exp"].(float64)), 0).After(now))
-			assert.Equal(t, int64(expiry.Seconds()), int64(claims["exp"].(float64)-claims["nbf"].(float64)))
+					claims, ok := parsedToken.Claims.(*CustomClaims)
+					if assert.True(t, ok) {
+						assert.Equal(t, "test", claims.CustomField)
+						assert.Equal(t, "johndoe", claims.Subject)
+						assert.Equal(t, jwt.NewNumericDate(now), claims.NotBefore)
+						assert.Equal(t, jwt.NewNumericDate(now), claims.IssuedAt)
+						assert.Equal(t, jwt.NewNumericDate(now.Add(expiry)), claims.ExpiresAt)
+					}
+				})
+			})
 		}
 	})
 
-	t.Run("GenerateTokenWithClaims_Unsupported", func(t *testing.T) {
+	t.Run("GenerateToken_override_registered_claims", func(t *testing.T) {
+		t.Parallel()
+		synctest.Test(t, func(t *testing.T) {
+			config := &JWTConfig{
+				Expiry: 20,
+				Secret: "secret",
+			}
+			service := NewJWTService(config, &osfs.FS{})
+
+			now := time.Now()
+			type CustomClaims struct {
+				CustomField string `json:"custom_field,omitempty"`
+				jwt.RegisteredClaims
+			}
+			inputClaims := &CustomClaims{
+				CustomField: "test",
+				Subject:     "johndoe",
+				NotBefore:   jwt.NewNumericDate(now.Add(time.Hour * 24)),
+				Issuer:      "test issuer",
+				IssuedAt:    jwt.NewNumericDate(now.Add(time.Second)),
+				ExpiresAt:   jwt.NewNumericDate(now.Add(time.Hour*24 + time.Second)),
+				ID:          "id_test",
+				Audience:    jwt.ClaimStrings{"somebody_else"},
+			}
+
+			tokenString, err := service.GenerateToken(jwt.SigningMethodHS256, inputClaims)
+			require.NoError(t, err)
+
+			// Advance time so the token is valid when parsed (otherwise we get "token is not valid yet")
+			time.Sleep(time.Hour * 24)
+
+			parsedToken, err := jwt.ParseWithClaims(tokenString, &CustomClaims{}, service.keyFunc(jwt.SigningMethodHS256))
+
+			require.NoError(t, err)
+			assert.True(t, parsedToken.Valid)
+			assert.Equal(t, jwt.SigningMethodHS256, parsedToken.Method)
+
+			assert.Equal(t, inputClaims, parsedToken.Claims)
+		})
+	})
+
+	t.Run("GenerateToken_no_custom_claims", func(t *testing.T) {
+		t.Parallel()
+		synctest.Test(t, func(t *testing.T) {
+			config := &JWTConfig{
+				Expiry: 20,
+				Secret: "secret",
+			}
+			service := NewJWTService(config, &osfs.FS{})
+
+			now := time.Now()
+			expiry := time.Duration(20) * time.Second
+
+			tokenString, err := service.GenerateToken(jwt.SigningMethodHS256, jwt.RegisteredClaims{})
+			require.NoError(t, err)
+			parsedToken, err := jwt.ParseWithClaims(tokenString, &jwt.RegisteredClaims{}, service.keyFunc(jwt.SigningMethodHS256))
+
+			require.NoError(t, err)
+			assert.True(t, parsedToken.Valid)
+			assert.Equal(t, jwt.SigningMethodHS256, parsedToken.Method)
+
+			claims, ok := parsedToken.Claims.(*jwt.RegisteredClaims)
+			if assert.True(t, ok) {
+				assert.Equal(t, jwt.NewNumericDate(now), claims.NotBefore)
+				assert.Equal(t, jwt.NewNumericDate(now), claims.IssuedAt)
+				assert.Equal(t, jwt.NewNumericDate(now.Add(expiry)), claims.ExpiresAt)
+			}
+		})
+	})
+
+	t.Run("GenerateToken_unsupported_signing_method", func(t *testing.T) {
 		t.Parallel()
 		config := &JWTConfig{
 			Expiry: 20,
 		}
 		service := NewJWTService(config, &osfs.FS{})
 
-		_, err := service.GenerateTokenWithClaims(nil, jwt.SigningMethodPS256)
+		_, err := service.GenerateToken(jwt.SigningMethodPS256, jwt.MapClaims{})
 		require.Error(t, err)
+		assert.ErrorContains(t, err, "unsupported JWT signing method")
 	})
 }
 
@@ -209,7 +216,7 @@ func TestJWTAuthenticator(t *testing.T) {
 		mockUserService := &MockUserService[TestUser]{user: user}
 		authenticator := Middleware(NewJWTAuthenticator(jwtService, mockUserService, WithTokenSource(TokenSourceBearer), WithSigningMethod(jwt.SigningMethodHS256)))
 
-		token, err := jwtService.GenerateToken(user.Email)
+		token, err := jwtService.GenerateToken(jwt.SigningMethodHS256, jwt.RegisteredClaims{Subject: user.Email})
 		require.NoError(t, err)
 
 		request := server.NewTestRequest(http.MethodGet, "/protected", nil)
@@ -243,7 +250,7 @@ func TestJWTAuthenticator(t *testing.T) {
 		a := NewJWTAuthenticator(jwtService, mockUserService, WithTokenSource(TokenSourceBearer), WithSigningMethod(jwt.SigningMethodRS256))
 		authenticator := Middleware(a)
 
-		token, err := jwtService.GenerateTokenWithClaims(jwt.MapClaims{"sub": user.Email}, jwt.SigningMethodRS256)
+		token, err := jwtService.GenerateToken(jwt.SigningMethodRS256, jwt.RegisteredClaims{Subject: user.Email})
 		require.NoError(t, err)
 
 		request := server.NewTestRequest(http.MethodGet, "/protected", nil)
@@ -278,7 +285,7 @@ func TestJWTAuthenticator(t *testing.T) {
 		a := NewJWTAuthenticator(jwtService, mockUserService, WithTokenSource(TokenSourceBearer), WithSigningMethod(jwt.SigningMethodES256))
 		authenticator := Middleware(a)
 
-		token, err := jwtService.GenerateTokenWithClaims(jwt.MapClaims{"sub": user.Email}, jwt.SigningMethodES256)
+		token, err := jwtService.GenerateToken(jwt.SigningMethodES256, jwt.RegisteredClaims{Subject: user.Email})
 		require.NoError(t, err)
 
 		request := server.NewTestRequest(http.MethodGet, "/protected", nil)
@@ -334,10 +341,11 @@ func TestJWTAuthenticator(t *testing.T) {
 		mockUserService := &MockUserService[TestUser]{}
 		authenticator := Middleware(NewJWTAuthenticator(jwtService, mockUserService, WithTokenSource(TokenSourceBearer), WithSigningMethod(jwt.SigningMethodHS256)))
 
-		token, err := jwtService.GenerateTokenWithClaims(jwt.MapClaims{
-			"sub": user.Email,
-			"nbf": time.Now().Add(time.Hour).Unix(),
-		}, jwt.SigningMethodHS256)
+		claims := jwt.RegisteredClaims{
+			Subject:   user.Email,
+			NotBefore: jwt.NewNumericDate(time.Now().Add(time.Hour)),
+		}
+		token, err := jwtService.GenerateToken(jwt.SigningMethodHS256, claims)
 		require.NoError(t, err)
 
 		request := server.NewTestRequest(http.MethodGet, "/protected", nil)
@@ -367,10 +375,11 @@ func TestJWTAuthenticator(t *testing.T) {
 		mockUserService := &MockUserService[TestUser]{}
 		authenticator := Middleware(NewJWTAuthenticator(jwtService, mockUserService, WithTokenSource(TokenSourceBearer), WithSigningMethod(jwt.SigningMethodHS256)))
 
-		token, err := jwtService.GenerateTokenWithClaims(jwt.MapClaims{
-			"sub": user.Email,
-			"exp": time.Now().Add(-time.Hour).Unix(),
-		}, jwt.SigningMethodHS256)
+		claims := jwt.RegisteredClaims{
+			Subject:   user.Email,
+			ExpiresAt: jwt.NewNumericDate(time.Now().Add(-time.Hour)),
+		}
+		token, err := jwtService.GenerateToken(jwt.SigningMethodHS256, claims)
 		require.NoError(t, err)
 
 		request := server.NewTestRequest(http.MethodGet, "/protected", nil)
@@ -402,7 +411,7 @@ func TestJWTAuthenticator(t *testing.T) {
 		}
 		authenticator := Middleware(NewJWTAuthenticator(jwtService, mockUserService, WithTokenSource(TokenSourceBearer), WithSigningMethod(jwt.SigningMethodHS256)))
 
-		token, err := jwtService.GenerateToken("notjohndoe@example.org")
+		token, err := jwtService.GenerateToken(jwt.SigningMethodHS256, jwt.RegisteredClaims{Subject: "notjohndoe@example.org"})
 		require.NoError(t, err)
 
 		request := server.NewTestRequest(http.MethodGet, "/protected", nil)
@@ -432,7 +441,7 @@ func TestJWTAuthenticator(t *testing.T) {
 		mockUserService := &MockUserService[TestUser]{err: fmt.Errorf("service_error")}
 		authenticator := Middleware(NewJWTAuthenticator(jwtService, mockUserService, WithTokenSource(TokenSourceBearer), WithSigningMethod(jwt.SigningMethodHS256)))
 
-		token, err := jwtService.GenerateToken("notjohndoe@example.org")
+		token, err := jwtService.GenerateToken(jwt.SigningMethodHS256, jwt.RegisteredClaims{Subject: "notjohndoe@example.org"})
 		require.NoError(t, err)
 
 		request := server.NewTestRequest(http.MethodGet, "/protected", nil)
@@ -463,7 +472,7 @@ func TestJWTAuthenticator(t *testing.T) {
 		a := NewJWTAuthenticator(jwtService, mockUserService, WithTokenSource(TokenSourceBearer), WithSigningMethod(jwt.SigningMethodHS256))
 		authenticator := Middleware(a)
 
-		token, err := jwtService.GenerateTokenWithClaims(jwt.MapClaims{"sub": "johndoe@example.org"}, jwt.SigningMethodRS256)
+		token, err := jwtService.GenerateToken(jwt.SigningMethodRS256, jwt.RegisteredClaims{Subject: "johndoe@example.org"})
 		require.NoError(t, err)
 
 		request := server.NewTestRequest(http.MethodGet, "/protected", nil)
@@ -494,7 +503,7 @@ func TestJWTAuthenticator(t *testing.T) {
 		a := NewJWTAuthenticator(jwtService, mockUserService, WithTokenSource(TokenSourceBearer), WithSigningMethod(jwt.SigningMethodRS256))
 		authenticator := Middleware(a)
 
-		token, err := jwtService.GenerateToken("johndoe@example.org")
+		token, err := jwtService.GenerateToken(jwt.SigningMethodHS256, jwt.RegisteredClaims{Subject: "johndoe@example.org"})
 		require.NoError(t, err)
 
 		request := server.NewTestRequest(http.MethodGet, "/protected", nil)
@@ -525,7 +534,7 @@ func TestJWTAuthenticator(t *testing.T) {
 		a := NewJWTAuthenticator(jwtService, mockUserService, WithTokenSource(TokenSourceBearer), WithSigningMethod(jwt.SigningMethodES256))
 		authenticator := Middleware(a)
 
-		token, err := jwtService.GenerateToken("johndoe@example.org")
+		token, err := jwtService.GenerateToken(jwt.SigningMethodHS256, jwt.RegisteredClaims{Subject: "johndoe@example.org"})
 		require.NoError(t, err)
 
 		request := server.NewTestRequest(http.MethodGet, "/protected", nil)
@@ -556,7 +565,7 @@ func TestJWTAuthenticator(t *testing.T) {
 		a := NewJWTAuthenticator(jwtService, mockUserService, WithTokenSource(TokenSourceBearer), WithSigningMethod(jwt.SigningMethodPS256))
 		authenticator := Middleware(a)
 
-		token, err := jwtService.GenerateToken("johndoe@example.org")
+		token, err := jwtService.GenerateToken(jwt.SigningMethodHS256, jwt.RegisteredClaims{Subject: "johndoe@example.org"})
 		require.NoError(t, err)
 
 		request := server.NewTestRequest(http.MethodGet, "/protected", nil)
@@ -610,7 +619,7 @@ func TestJWTAuthenticator(t *testing.T) {
 		a.Optional = true
 		authenticator := Middleware(a)
 
-		token, err := jwtService.GenerateToken(user.Email)
+		token, err := jwtService.GenerateToken(jwt.SigningMethodHS256, jwt.RegisteredClaims{Subject: user.Email})
 		require.NoError(t, err)
 
 		request := server.NewTestRequest(http.MethodGet, "/protected", nil)

@@ -76,7 +76,11 @@
     - now uses `jwt.SigningMethodHS256` as a default signing method if no signing method specified
     - sources the token from the Authorization: Bearer header by default if no `TokenSource` option is specified
   - jwt controller now takes a jwtservice as parameter directly and JWTService is exported
-  - jwtservice: GetKey removed, use GetPrivateKey or GetPublicKey instead
+  - jwtservice:
+    - `GetKey` removed, use `GetPrivateKey` or `GetPublicKey` instead
+    - `GenerateTokenWithClaims` removed and consolidated with `GenerateToken`.
+    - `GenerateToken` now takes a signing method and claims parameters instead of a username. It supports custom claims type and forward-compatible JWT generation options
+    - `GenerateToken` now also sets the "issued at" (`iat`) claim.
   - authenticator: encourage the use of ClientError. *errwrap.Error is now considered a system error. Don't use panic inside authenticators anymore.
   - Unauthorizer.OnUnauthorized now takes a ClientError as parameter instead of `error`. Implementations should use `err.Message()` instead of `err.Error()`.
   - config basic authenticator now takes a BasicConfig parameter

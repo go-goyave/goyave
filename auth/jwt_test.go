@@ -10,12 +10,14 @@ import (
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
+	"github.com/samber/lo"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"goyave.dev/goyave/v6"
 	"goyave.dev/goyave/v6/util/errwrap"
 	"goyave.dev/goyave/v6/util/fsutil/osfs"
 	"goyave.dev/goyave/v6/util/testutil"
+	"goyave.dev/goyave/v6/validation"
 )
 
 func TestJWTService(t *testing.T) {
@@ -184,7 +186,7 @@ func TestJWTAuthenticator(t *testing.T) {
 	t.Run("Default_values", func(t *testing.T) {
 		jwtService := NewJWTService(&JWTConfig{}, &osfs.FS{})
 		mockUserService := &MockUserService[TestUser]{}
-		a := NewJWTAuthenticator(jwtService, mockUserService)
+		a := NewJWTAuthenticator[jwt.RegisteredClaims](jwtService, mockUserService)
 		assert.Same(t, jwtService, a.JWTService)
 		assert.Same(t, mockUserService, a.UserService)
 		assert.Equal(t, reflect.ValueOf(TokenSourceBearer).Pointer(), reflect.ValueOf(a.TokenSource).Pointer())
@@ -197,110 +199,281 @@ func TestJWTAuthenticator(t *testing.T) {
 
 		src := func(_ *goyave.Request) (string, bool) { return "", true }
 
-		a := NewJWTAuthenticator(jwtService, mockUserService, WithTokenSource(src), WithSigningMethod(jwt.SigningMethodES256))
+		a := NewJWTAuthenticator[jwt.RegisteredClaims](jwtService, mockUserService,
+			WithTokenSource(src),
+			WithSigningMethod(jwt.SigningMethodES256),
+			WithParserOptions(jwt.WithExpirationRequired(), jwt.WithAudience("someone")),
+			WithOptional(),
+		)
 		assert.Same(t, jwtService, a.JWTService)
 		assert.Same(t, mockUserService, a.UserService)
 		assert.Equal(t, reflect.ValueOf(src).Pointer(), reflect.ValueOf(a.TokenSource).Pointer())
 		assert.Same(t, jwt.SigningMethodES256, a.SigningMethod)
+		assert.Len(t, a.ParserOptions, 2) // We can't check functions equality, checking the value has been copied with the len is enough
+		assert.True(t, a.Optional)
 	})
 
-	t.Run("success_hs256", func(t *testing.T) {
-		t.Parallel()
-		server, user, _ := prepareAuthenticatorTest(t)
-
-		config := &JWTConfig{
-			Expiry: 20,
-			Secret: "secret",
-		}
-		jwtService := NewJWTService(config, &osfs.FS{})
-		mockUserService := &MockUserService[TestUser]{user: user}
-		authenticator := Middleware(NewJWTAuthenticator(jwtService, mockUserService, WithTokenSource(TokenSourceBearer), WithSigningMethod(jwt.SigningMethodHS256)))
-
-		token, err := jwtService.GenerateToken(jwt.SigningMethodHS256, jwt.RegisteredClaims{Subject: user.Email})
-		require.NoError(t, err)
-
-		request := server.NewTestRequest(http.MethodGet, "/protected", nil)
-		request.Request().Header.Set("Authorization", "Bearer "+token)
-		request.Route = &goyave.Route{Meta: map[any]any{MetaAuth{}: true}}
-		resp := server.TestMiddleware(authenticator, request, func(response *goyave.Response, request *goyave.Request) {
-			assert.Equal(t, user.ID, request.User.(*TestUser).ID)
-			assert.Equal(t, user.Name, request.User.(*TestUser).Name)
-			assert.Equal(t, user.Email, request.User.(*TestUser).Email)
-			assert.Contains(t, request.Extra, ExtraJWTClaims{})
-			response.Status(http.StatusOK)
-		})
-		assert.Equal(t, http.StatusOK, resp.StatusCode)
-		assert.NoError(t, resp.Body.Close())
-		assert.Empty(t, resp.Header.Get("WWW-Authenticate"))
-	})
-
-	t.Run("success_rsa", func(t *testing.T) {
-		t.Parallel()
-		rootDir := testutil.FindRootDirectory()
-		server, user, _ := prepareAuthenticatorTest(t)
-		config := &JWTConfig{
-			Expiry: 20,
-			RSA: KeyPairConfig{
-				Public:  path.Join(rootDir, "resources/rsa/public.pem"),
-				Private: path.Join(rootDir, "resources/rsa/private.pem"),
+	rootDir := testutil.FindRootDirectory()
+	cases := []struct {
+		desc               string
+		config             *JWTConfig
+		genSigningMethod   jwt.SigningMethod
+		checkSigningMethod jwt.SigningMethod
+		claims             func(user *TestUser, now time.Time) *jwt.RegisteredClaims
+		additionalOptions  []JWTAuthenticatorOption
+		wantMessage        string
+		wantSuccess        bool
+	}{
+		{
+			desc: "success_hmac",
+			config: &JWTConfig{
+				Expiry: 20,
+				Secret: "secret",
 			},
-		}
-		jwtService := NewJWTService(config, &osfs.FS{})
-		mockUserService := &MockUserService[TestUser]{user: user}
-		a := NewJWTAuthenticator(jwtService, mockUserService, WithTokenSource(TokenSourceBearer), WithSigningMethod(jwt.SigningMethodRS256))
-		authenticator := Middleware(a)
-
-		token, err := jwtService.GenerateToken(jwt.SigningMethodRS256, jwt.RegisteredClaims{Subject: user.Email})
-		require.NoError(t, err)
-
-		request := server.NewTestRequest(http.MethodGet, "/protected", nil)
-		request.Request().Header.Set("Authorization", "Bearer "+token)
-		request.Route = &goyave.Route{Meta: map[any]any{MetaAuth{}: true}}
-		resp := server.TestMiddleware(authenticator, request, func(response *goyave.Response, request *goyave.Request) {
-			assert.Equal(t, user.ID, request.User.(*TestUser).ID)
-			assert.Equal(t, user.Name, request.User.(*TestUser).Name)
-			assert.Equal(t, user.Email, request.User.(*TestUser).Email)
-			assert.Contains(t, request.Extra, ExtraJWTClaims{})
-			response.Status(http.StatusOK)
-		})
-		assert.Equal(t, http.StatusOK, resp.StatusCode)
-		assert.NoError(t, resp.Body.Close())
-		assert.Empty(t, resp.Header.Get("WWW-Authenticate"))
-	})
-
-	t.Run("success_ecdsa", func(t *testing.T) {
-		t.Parallel()
-		rootDir := testutil.FindRootDirectory()
-		server, user, _ := prepareAuthenticatorTest(t)
-		config := &JWTConfig{
-			Expiry: 20,
-			ECDSA: KeyPairConfig{
-				Public:  path.Join(rootDir, "resources/ecdsa/public.pem"),
-				Private: path.Join(rootDir, "resources/ecdsa/private.pem"),
+			genSigningMethod:   jwt.SigningMethodHS256,
+			checkSigningMethod: jwt.SigningMethodHS256,
+			claims: func(user *TestUser, _ time.Time) *jwt.RegisteredClaims {
+				return &jwt.RegisteredClaims{Subject: user.Email}
 			},
-		}
-		jwtService := NewJWTService(config, &osfs.FS{})
+			wantSuccess: true,
+		},
+		{
+			desc: "success_rsa",
+			config: &JWTConfig{
+				Expiry: 20,
+				RSA: KeyPairConfig{
+					Public:  path.Join(rootDir, "resources/rsa/public.pem"),
+					Private: path.Join(rootDir, "resources/rsa/private.pem"),
+				},
+			},
+			genSigningMethod:   jwt.SigningMethodRS256,
+			checkSigningMethod: jwt.SigningMethodRS256,
+			claims: func(user *TestUser, _ time.Time) *jwt.RegisteredClaims {
+				return &jwt.RegisteredClaims{Subject: user.Email}
+			},
+			wantSuccess: true,
+		},
+		{
+			desc: "success_ecdsa",
+			config: &JWTConfig{
+				Expiry: 20,
+				ECDSA: KeyPairConfig{
+					Public:  path.Join(rootDir, "resources/ecdsa/public.pem"),
+					Private: path.Join(rootDir, "resources/ecdsa/private.pem"),
+				},
+			},
+			genSigningMethod:   jwt.SigningMethodES256,
+			checkSigningMethod: jwt.SigningMethodES256,
+			claims: func(user *TestUser, _ time.Time) *jwt.RegisteredClaims {
+				return &jwt.RegisteredClaims{Subject: user.Email}
+			},
+			wantSuccess: true,
+		},
+		{
+			desc: "token_not_valid_yet",
+			config: &JWTConfig{
+				Expiry: 20,
+				Secret: "secret",
+			},
+			genSigningMethod:   jwt.SigningMethodHS256,
+			checkSigningMethod: jwt.SigningMethodHS256,
+			claims: func(user *TestUser, now time.Time) *jwt.RegisteredClaims {
+				return &jwt.RegisteredClaims{
+					Subject:   user.Email,
+					NotBefore: jwt.NewNumericDate(now.Add(time.Hour)),
+				}
+			},
+			wantSuccess: false,
+			wantMessage: "auth.jwt-not-valid-yet",
+		},
+		{
+			desc: "token_used_before_issued",
+			config: &JWTConfig{
+				Expiry: 20,
+				Secret: "secret",
+			},
+			genSigningMethod:   jwt.SigningMethodHS256,
+			checkSigningMethod: jwt.SigningMethodHS256,
+			additionalOptions:  []JWTAuthenticatorOption{WithParserOptions(jwt.WithIssuedAt())},
+			claims: func(user *TestUser, now time.Time) *jwt.RegisteredClaims {
+				return &jwt.RegisteredClaims{
+					Subject:  user.Email,
+					IssuedAt: jwt.NewNumericDate(now.Add(time.Hour)),
+				}
+			},
+			wantSuccess: false,
+			wantMessage: "auth.jwt-used-before-issued",
+		},
+		{
+			desc: "token_expired",
+			config: &JWTConfig{
+				Expiry: 20,
+				Secret: "secret",
+			},
+			genSigningMethod:   jwt.SigningMethodHS256,
+			checkSigningMethod: jwt.SigningMethodHS256,
+			claims: func(user *TestUser, now time.Time) *jwt.RegisteredClaims {
+				return &jwt.RegisteredClaims{
+					Subject:   user.Email,
+					ExpiresAt: jwt.NewNumericDate(now.Add(-time.Hour)),
+				}
+			},
+			wantSuccess: false,
+			wantMessage: "auth.jwt-expired",
+		},
+		{
+			desc: "unexpected_method_hmac",
+			config: &JWTConfig{
+				Expiry: 20,
+				RSA: KeyPairConfig{
+					Public:  path.Join(rootDir, "resources/rsa/public.pem"),
+					Private: path.Join(rootDir, "resources/rsa/private.pem"),
+				},
+			},
+			genSigningMethod:   jwt.SigningMethodRS256,
+			checkSigningMethod: jwt.SigningMethodHS256,
+			claims: func(user *TestUser, _ time.Time) *jwt.RegisteredClaims {
+				return &jwt.RegisteredClaims{Subject: user.Email}
+			},
+			wantSuccess: false,
+			wantMessage: "auth.jwt-invalid",
+		},
+		{
+			desc: "unexpected_method_rsa",
+			config: &JWTConfig{
+				Expiry: 20,
+				Secret: "secret",
+			},
+			genSigningMethod:   jwt.SigningMethodHS256,
+			checkSigningMethod: jwt.SigningMethodRS256,
+			claims: func(user *TestUser, _ time.Time) *jwt.RegisteredClaims {
+				return &jwt.RegisteredClaims{Subject: user.Email}
+			},
+			wantSuccess: false,
+			wantMessage: "auth.jwt-invalid",
+		},
+		{
+			desc: "unexpected_method_ecdsa",
+			config: &JWTConfig{
+				Expiry: 20,
+				Secret: "secret",
+			},
+			genSigningMethod:   jwt.SigningMethodHS256,
+			checkSigningMethod: jwt.SigningMethodES256,
+			claims: func(user *TestUser, _ time.Time) *jwt.RegisteredClaims {
+				return &jwt.RegisteredClaims{Subject: user.Email}
+			},
+			wantSuccess: false,
+			wantMessage: "auth.jwt-invalid",
+		},
+	}
 
-		mockUserService := &MockUserService[TestUser]{user: user}
-		a := NewJWTAuthenticator(jwtService, mockUserService, WithTokenSource(TokenSourceBearer), WithSigningMethod(jwt.SigningMethodES256))
-		authenticator := Middleware(a)
+	for _, c := range cases {
+		t.Run(c.desc, func(t *testing.T) {
+			t.Parallel()
+			synctest.Test(t, func(t *testing.T) {
+				server, user, _ := prepareAuthenticatorTest(t)
 
-		token, err := jwtService.GenerateToken(jwt.SigningMethodES256, jwt.RegisteredClaims{Subject: user.Email})
-		require.NoError(t, err)
+				now := time.Now()
+				expiry := time.Duration(c.config.Expiry) * time.Second
+				jwtService := NewJWTService(c.config, &osfs.FS{})
+				mockUserService := &MockUserService[TestUser]{user: user}
+				authenticator := NewJWTAuthenticator[jwt.RegisteredClaims](jwtService, mockUserService, append(
+					[]JWTAuthenticatorOption{
+						WithTokenSource(TokenSourceBearer),
+						WithSigningMethod(c.checkSigningMethod),
+					},
+					c.additionalOptions...,
+				)...)
+				middleware := Middleware(authenticator)
 
-		request := server.NewTestRequest(http.MethodGet, "/protected", nil)
-		request.Request().Header.Set("Authorization", "Bearer "+token)
-		request.Route = &goyave.Route{Meta: map[any]any{MetaAuth{}: true}}
-		resp := server.TestMiddleware(authenticator, request, func(response *goyave.Response, request *goyave.Request) {
-			assert.Equal(t, user.ID, request.User.(*TestUser).ID)
-			assert.Equal(t, user.Name, request.User.(*TestUser).Name)
-			assert.Equal(t, user.Email, request.User.(*TestUser).Email)
-			assert.Contains(t, request.Extra, ExtraJWTClaims{})
-			response.Status(http.StatusOK)
+				token, err := jwtService.GenerateToken(c.genSigningMethod, c.claims(user, now))
+				require.NoError(t, err)
+
+				request := server.NewTestRequest(http.MethodGet, "/protected", nil)
+				request.Request().Header.Set("Authorization", "Bearer "+token)
+				request.Route = &goyave.Route{Meta: map[any]any{MetaAuth{}: true}}
+				resp := server.TestMiddleware(middleware, request, func(response *goyave.Response, request *goyave.Request) {
+					if c.wantSuccess {
+						assert.Equal(t, user.ID, request.User.(*TestUser).ID)
+						assert.Equal(t, user.Name, request.User.(*TestUser).Name)
+						assert.Equal(t, user.Email, request.User.(*TestUser).Email)
+						want := &jwt.RegisteredClaims{
+							Subject:   user.Email,
+							IssuedAt:  jwt.NewNumericDate(now),
+							NotBefore: jwt.NewNumericDate(now),
+							ExpiresAt: jwt.NewNumericDate(now.Add(expiry)),
+						}
+						assert.Equal(t, want, request.Extra[ExtraJWTClaims{}])
+					} else {
+						assert.Nil(t, request.User)
+						assert.Fail(t, "middleware passed despite failed authentication")
+					}
+					response.Status(http.StatusOK)
+				})
+				if c.wantSuccess {
+					assert.Equal(t, http.StatusOK, resp.StatusCode)
+					assert.NoError(t, resp.Body.Close())
+					assert.Empty(t, resp.Header.Get("WWW-Authenticate"))
+				} else {
+					assert.Equal(t, http.StatusUnauthorized, resp.StatusCode)
+					body, err := testutil.ReadJSONBody[map[string]string](resp.Body)
+					assert.NoError(t, resp.Body.Close())
+					require.NoError(t, err)
+					assert.Equal(t, map[string]string{"error": server.Lang.GetDefault().Get(c.wantMessage)}, body)
+					assert.Equal(t, `Bearer realm="Authorization required", charset="UTF-8"`, resp.Header.Get("WWW-Authenticate"))
+				}
+			})
 		})
-		assert.Equal(t, http.StatusOK, resp.StatusCode)
-		assert.NoError(t, resp.Body.Close())
-		assert.Empty(t, resp.Header.Get("WWW-Authenticate"))
+	}
+
+	t.Run("success_custom_claims", func(t *testing.T) {
+		t.Parallel()
+		synctest.Test(t, func(t *testing.T) {
+			server, user, _ := prepareAuthenticatorTest(t)
+
+			config := &JWTConfig{
+				Expiry: 20,
+				Secret: "secret",
+			}
+			now := time.Now()
+			expiry := time.Duration(20) * time.Second
+			jwtService := NewJWTService(config, &osfs.FS{})
+			mockUserService := &MockUserService[TestUser]{user: user}
+
+			type CustomClaims struct {
+				CustomField string `json:"custom_field,omitempty"`
+				jwt.RegisteredClaims
+			}
+
+			authenticator := Middleware(NewJWTAuthenticator[CustomClaims](jwtService, mockUserService, WithTokenSource(TokenSourceBearer), WithSigningMethod(jwt.SigningMethodHS256)))
+
+			token, err := jwtService.GenerateToken(jwt.SigningMethodHS256, &CustomClaims{CustomField: "abc", Subject: user.Email})
+			require.NoError(t, err)
+
+			request := server.NewTestRequest(http.MethodGet, "/protected", nil)
+			request.Request().Header.Set("Authorization", "Bearer "+token)
+			request.Route = &goyave.Route{Meta: map[any]any{MetaAuth{}: true}}
+			resp := server.TestMiddleware(authenticator, request, func(response *goyave.Response, request *goyave.Request) {
+				assert.Equal(t, user.ID, request.User.(*TestUser).ID)
+				assert.Equal(t, user.Name, request.User.(*TestUser).Name)
+				assert.Equal(t, user.Email, request.User.(*TestUser).Email)
+				if assert.Contains(t, request.Extra, ExtraJWTClaims{}) {
+					want := &CustomClaims{
+						CustomField: "abc",
+						Subject:     user.Email,
+						IssuedAt:    jwt.NewNumericDate(now),
+						NotBefore:   jwt.NewNumericDate(now),
+						ExpiresAt:   jwt.NewNumericDate(now.Add(expiry)),
+					}
+					assert.Equal(t, want, request.Extra[ExtraJWTClaims{}])
+				}
+				response.Status(http.StatusOK)
+			})
+			assert.Equal(t, http.StatusOK, resp.StatusCode)
+			assert.NoError(t, resp.Body.Close())
+			assert.Empty(t, resp.Header.Get("WWW-Authenticate"))
+		})
 	})
 
 	t.Run("invalid_token", func(t *testing.T) {
@@ -312,7 +485,7 @@ func TestJWTAuthenticator(t *testing.T) {
 		}
 		jwtService := NewJWTService(config, &osfs.FS{})
 		mockUserService := &MockUserService[TestUser]{}
-		authenticator := Middleware(NewJWTAuthenticator(jwtService, mockUserService, WithTokenSource(TokenSourceBearer), WithSigningMethod(jwt.SigningMethodHS256)))
+		authenticator := Middleware(NewJWTAuthenticator[jwt.RegisteredClaims](jwtService, mockUserService, WithTokenSource(TokenSourceBearer), WithSigningMethod(jwt.SigningMethodHS256)))
 
 		request := server.NewTestRequest(http.MethodGet, "/protected", nil)
 		request.Request().Header.Set("Authorization", "Bearer invalidtoken")
@@ -330,74 +503,6 @@ func TestJWTAuthenticator(t *testing.T) {
 		assert.Equal(t, `Bearer realm="Authorization required", charset="UTF-8"`, resp.Header.Get("WWW-Authenticate"))
 	})
 
-	t.Run("token_not_valid_yet", func(t *testing.T) {
-		t.Parallel()
-		server, user, _ := prepareAuthenticatorTest(t)
-		config := &JWTConfig{
-			Expiry: 20,
-			Secret: "secret",
-		}
-		jwtService := NewJWTService(config, &osfs.FS{})
-		mockUserService := &MockUserService[TestUser]{}
-		authenticator := Middleware(NewJWTAuthenticator(jwtService, mockUserService, WithTokenSource(TokenSourceBearer), WithSigningMethod(jwt.SigningMethodHS256)))
-
-		claims := jwt.RegisteredClaims{
-			Subject:   user.Email,
-			NotBefore: jwt.NewNumericDate(time.Now().Add(time.Hour)),
-		}
-		token, err := jwtService.GenerateToken(jwt.SigningMethodHS256, claims)
-		require.NoError(t, err)
-
-		request := server.NewTestRequest(http.MethodGet, "/protected", nil)
-		request.Request().Header.Set("Authorization", "Bearer "+token)
-		request.Route = &goyave.Route{Meta: map[any]any{MetaAuth{}: true}}
-		resp := server.TestMiddleware(authenticator, request, func(response *goyave.Response, request *goyave.Request) {
-			assert.Nil(t, request.User)
-			assert.Fail(t, "middleware passed despite failed authentication")
-			response.Status(http.StatusOK)
-		})
-		assert.Equal(t, http.StatusUnauthorized, resp.StatusCode)
-		body, err := testutil.ReadJSONBody[map[string]string](resp.Body)
-		assert.NoError(t, resp.Body.Close())
-		require.NoError(t, err)
-		assert.Equal(t, map[string]string{"error": server.Lang.GetDefault().Get("auth.jwt-not-valid-yet")}, body)
-		assert.Equal(t, `Bearer realm="Authorization required", charset="UTF-8"`, resp.Header.Get("WWW-Authenticate"))
-	})
-
-	t.Run("token_expired", func(t *testing.T) {
-		t.Parallel()
-		server, user, _ := prepareAuthenticatorTest(t)
-		config := &JWTConfig{
-			Expiry: 20,
-			Secret: "secret",
-		}
-		jwtService := NewJWTService(config, &osfs.FS{})
-		mockUserService := &MockUserService[TestUser]{}
-		authenticator := Middleware(NewJWTAuthenticator(jwtService, mockUserService, WithTokenSource(TokenSourceBearer), WithSigningMethod(jwt.SigningMethodHS256)))
-
-		claims := jwt.RegisteredClaims{
-			Subject:   user.Email,
-			ExpiresAt: jwt.NewNumericDate(time.Now().Add(-time.Hour)),
-		}
-		token, err := jwtService.GenerateToken(jwt.SigningMethodHS256, claims)
-		require.NoError(t, err)
-
-		request := server.NewTestRequest(http.MethodGet, "/protected", nil)
-		request.Request().Header.Set("Authorization", "Bearer "+token)
-		request.Route = &goyave.Route{Meta: map[any]any{MetaAuth{}: true}}
-		resp := server.TestMiddleware(authenticator, request, func(response *goyave.Response, request *goyave.Request) {
-			assert.Nil(t, request.User)
-			assert.Fail(t, "middleware passed despite failed authentication")
-			response.Status(http.StatusOK)
-		})
-		assert.Equal(t, http.StatusUnauthorized, resp.StatusCode)
-		body, err := testutil.ReadJSONBody[map[string]string](resp.Body)
-		assert.NoError(t, resp.Body.Close())
-		require.NoError(t, err)
-		assert.Equal(t, map[string]string{"error": server.Lang.GetDefault().Get("auth.jwt-expired")}, body)
-		assert.Equal(t, `Bearer realm="Authorization required", charset="UTF-8"`, resp.Header.Get("WWW-Authenticate"))
-	})
-
 	t.Run("unknown_user", func(t *testing.T) {
 		t.Parallel()
 		server, _, _ := prepareAuthenticatorTest(t)
@@ -409,9 +514,9 @@ func TestJWTAuthenticator(t *testing.T) {
 		mockUserService := &MockUserService[TestUser]{
 			err: goyave.ErrNotFound,
 		}
-		authenticator := Middleware(NewJWTAuthenticator(jwtService, mockUserService, WithTokenSource(TokenSourceBearer), WithSigningMethod(jwt.SigningMethodHS256)))
+		authenticator := Middleware(NewJWTAuthenticator[jwt.RegisteredClaims](jwtService, mockUserService, WithTokenSource(TokenSourceBearer), WithSigningMethod(jwt.SigningMethodHS256)))
 
-		token, err := jwtService.GenerateToken(jwt.SigningMethodHS256, jwt.RegisteredClaims{Subject: "notjohndoe@example.org"})
+		token, err := jwtService.GenerateToken(jwt.SigningMethodHS256, &jwt.RegisteredClaims{Subject: "notjohndoe@example.org"})
 		require.NoError(t, err)
 
 		request := server.NewTestRequest(http.MethodGet, "/protected", nil)
@@ -439,9 +544,9 @@ func TestJWTAuthenticator(t *testing.T) {
 		}
 		jwtService := NewJWTService(config, &osfs.FS{})
 		mockUserService := &MockUserService[TestUser]{err: fmt.Errorf("service_error")}
-		authenticator := Middleware(NewJWTAuthenticator(jwtService, mockUserService, WithTokenSource(TokenSourceBearer), WithSigningMethod(jwt.SigningMethodHS256)))
+		authenticator := Middleware(NewJWTAuthenticator[jwt.RegisteredClaims](jwtService, mockUserService, WithTokenSource(TokenSourceBearer), WithSigningMethod(jwt.SigningMethodHS256)))
 
-		token, err := jwtService.GenerateToken(jwt.SigningMethodHS256, jwt.RegisteredClaims{Subject: "notjohndoe@example.org"})
+		token, err := jwtService.GenerateToken(jwt.SigningMethodHS256, &jwt.RegisteredClaims{Subject: "notjohndoe@example.org"})
 		require.NoError(t, err)
 
 		request := server.NewTestRequest(http.MethodGet, "/protected", nil)
@@ -456,103 +561,6 @@ func TestJWTAuthenticator(t *testing.T) {
 		assert.Empty(t, resp.Header.Get("WWW-Authenticate"))
 	})
 
-	t.Run("unexpected_method_hmac", func(t *testing.T) {
-		t.Parallel()
-		rootDir := testutil.FindRootDirectory()
-		server, _, _ := prepareAuthenticatorTest(t)
-		config := &JWTConfig{
-			Expiry: 20,
-			RSA: KeyPairConfig{
-				Public:  path.Join(rootDir, "resources/rsa/public.pem"),
-				Private: path.Join(rootDir, "resources/rsa/private.pem"),
-			},
-		}
-		jwtService := NewJWTService(config, &osfs.FS{})
-		mockUserService := &MockUserService[TestUser]{}
-		a := NewJWTAuthenticator(jwtService, mockUserService, WithTokenSource(TokenSourceBearer), WithSigningMethod(jwt.SigningMethodHS256))
-		authenticator := Middleware(a)
-
-		token, err := jwtService.GenerateToken(jwt.SigningMethodRS256, jwt.RegisteredClaims{Subject: "johndoe@example.org"})
-		require.NoError(t, err)
-
-		request := server.NewTestRequest(http.MethodGet, "/protected", nil)
-		request.Request().Header.Set("Authorization", "Bearer "+token)
-		request.Route = &goyave.Route{Meta: map[any]any{MetaAuth{}: true}}
-		resp := server.TestMiddleware(authenticator, request, func(response *goyave.Response, request *goyave.Request) {
-			assert.Nil(t, request.User)
-			assert.Fail(t, "middleware passed despite failed authentication")
-			response.Status(http.StatusOK)
-		})
-		assert.Equal(t, http.StatusUnauthorized, resp.StatusCode)
-		body, err := testutil.ReadJSONBody[map[string]string](resp.Body)
-		assert.NoError(t, resp.Body.Close())
-		require.NoError(t, err)
-		assert.Equal(t, map[string]string{"error": server.Lang.GetDefault().Get("auth.jwt-invalid")}, body)
-		assert.Equal(t, `Bearer realm="Authorization required", charset="UTF-8"`, resp.Header.Get("WWW-Authenticate"))
-	})
-
-	t.Run("unexpected_method_rsa", func(t *testing.T) {
-		t.Parallel()
-		server, _, _ := prepareAuthenticatorTest(t)
-		config := &JWTConfig{
-			Expiry: 20,
-			Secret: "secret",
-		}
-		jwtService := NewJWTService(config, &osfs.FS{})
-		mockUserService := &MockUserService[TestUser]{}
-		a := NewJWTAuthenticator(jwtService, mockUserService, WithTokenSource(TokenSourceBearer), WithSigningMethod(jwt.SigningMethodRS256))
-		authenticator := Middleware(a)
-
-		token, err := jwtService.GenerateToken(jwt.SigningMethodHS256, jwt.RegisteredClaims{Subject: "johndoe@example.org"})
-		require.NoError(t, err)
-
-		request := server.NewTestRequest(http.MethodGet, "/protected", nil)
-		request.Request().Header.Set("Authorization", "Bearer "+token)
-		request.Route = &goyave.Route{Meta: map[any]any{MetaAuth{}: true}}
-		resp := server.TestMiddleware(authenticator, request, func(response *goyave.Response, request *goyave.Request) {
-			assert.Nil(t, request.User)
-			assert.Fail(t, "middleware passed despite failed authentication")
-			response.Status(http.StatusOK)
-		})
-		assert.Equal(t, http.StatusUnauthorized, resp.StatusCode)
-		body, err := testutil.ReadJSONBody[map[string]string](resp.Body)
-		assert.NoError(t, resp.Body.Close())
-		require.NoError(t, err)
-		assert.Equal(t, map[string]string{"error": server.Lang.GetDefault().Get("auth.jwt-invalid")}, body)
-		assert.Equal(t, `Bearer realm="Authorization required", charset="UTF-8"`, resp.Header.Get("WWW-Authenticate"))
-	})
-
-	t.Run("unexpected_method_ecdsa", func(t *testing.T) {
-		t.Parallel()
-		server, _, _ := prepareAuthenticatorTest(t)
-		config := &JWTConfig{
-			Expiry: 20,
-			Secret: "secret",
-		}
-		jwtService := NewJWTService(config, &osfs.FS{})
-		mockUserService := &MockUserService[TestUser]{}
-		a := NewJWTAuthenticator(jwtService, mockUserService, WithTokenSource(TokenSourceBearer), WithSigningMethod(jwt.SigningMethodES256))
-		authenticator := Middleware(a)
-
-		token, err := jwtService.GenerateToken(jwt.SigningMethodHS256, jwt.RegisteredClaims{Subject: "johndoe@example.org"})
-		require.NoError(t, err)
-
-		request := server.NewTestRequest(http.MethodGet, "/protected", nil)
-		request.Request().Header.Set("Authorization", "Bearer "+token)
-		request.Route = &goyave.Route{Meta: map[any]any{MetaAuth{}: true}}
-		resp := server.TestMiddleware(authenticator, request, func(response *goyave.Response, request *goyave.Request) {
-			assert.Nil(t, request.User)
-			assert.Fail(t, "middleware passed despite failed authentication")
-			response.Status(http.StatusOK)
-		})
-		assert.Equal(t, http.StatusUnauthorized, resp.StatusCode)
-		body, err := testutil.ReadJSONBody[map[string]string](resp.Body)
-		assert.NoError(t, resp.Body.Close())
-		require.NoError(t, err)
-		assert.Equal(t, map[string]string{"error": server.Lang.GetDefault().Get("auth.jwt-invalid")}, body)
-		assert.Equal(t, `Bearer realm="Authorization required", charset="UTF-8"`, resp.Header.Get("WWW-Authenticate"))
-	})
-
 	t.Run("unsupported_algorithm", func(t *testing.T) {
 		t.Parallel()
 		server, _, _ := prepareAuthenticatorTest(t)
@@ -562,10 +570,10 @@ func TestJWTAuthenticator(t *testing.T) {
 		}
 		jwtService := NewJWTService(config, &osfs.FS{})
 		mockUserService := &MockUserService[TestUser]{}
-		a := NewJWTAuthenticator(jwtService, mockUserService, WithTokenSource(TokenSourceBearer), WithSigningMethod(jwt.SigningMethodPS256))
+		a := NewJWTAuthenticator[jwt.RegisteredClaims](jwtService, mockUserService, WithTokenSource(TokenSourceBearer), WithSigningMethod(jwt.SigningMethodPS256))
 		authenticator := Middleware(a)
 
-		token, err := jwtService.GenerateToken(jwt.SigningMethodHS256, jwt.RegisteredClaims{Subject: "johndoe@example.org"})
+		token, err := jwtService.GenerateToken(jwt.SigningMethodHS256, &jwt.RegisteredClaims{Subject: "johndoe@example.org"})
 		require.NoError(t, err)
 
 		request := server.NewTestRequest(http.MethodGet, "/protected", nil)
@@ -587,7 +595,7 @@ func TestJWTAuthenticator(t *testing.T) {
 		}
 		jwtService := NewJWTService(config, &osfs.FS{})
 		mockUserService := &MockUserService[TestUser]{}
-		authenticator := Middleware(NewJWTAuthenticator(jwtService, mockUserService, WithTokenSource(TokenSourceBearer), WithSigningMethod(jwt.SigningMethodHS256)))
+		authenticator := Middleware(NewJWTAuthenticator[jwt.RegisteredClaims](jwtService, mockUserService, WithTokenSource(TokenSourceBearer), WithSigningMethod(jwt.SigningMethodHS256)))
 
 		request := server.NewTestRequest(http.MethodGet, "/protected", nil)
 		request.Route = &goyave.Route{Meta: map[any]any{MetaAuth{}: true}}
@@ -615,11 +623,14 @@ func TestJWTAuthenticator(t *testing.T) {
 		mockUserService := &MockUserService[TestUser]{
 			user: user,
 		}
-		a := NewJWTAuthenticator(jwtService, mockUserService, WithTokenSource(TokenSourceBearer), WithSigningMethod(jwt.SigningMethodHS256))
-		a.Optional = true
+		a := NewJWTAuthenticator[jwt.RegisteredClaims](jwtService, mockUserService,
+			WithTokenSource(TokenSourceBearer),
+			WithSigningMethod(jwt.SigningMethodHS256),
+			WithOptional(),
+		)
 		authenticator := Middleware(a)
 
-		token, err := jwtService.GenerateToken(jwt.SigningMethodHS256, jwt.RegisteredClaims{Subject: user.Email})
+		token, err := jwtService.GenerateToken(jwt.SigningMethodHS256, &jwt.RegisteredClaims{Subject: user.Email})
 		require.NoError(t, err)
 
 		request := server.NewTestRequest(http.MethodGet, "/protected", nil)
@@ -645,8 +656,11 @@ func TestJWTAuthenticator(t *testing.T) {
 		}
 		jwtService := NewJWTService(config, &osfs.FS{})
 		mockUserService := &MockUserService[TestUser]{}
-		a := NewJWTAuthenticator(jwtService, mockUserService, WithTokenSource(TokenSourceBearer), WithSigningMethod(jwt.SigningMethodHS256))
-		a.Optional = true
+		a := NewJWTAuthenticator[jwt.RegisteredClaims](jwtService, mockUserService,
+			WithTokenSource(TokenSourceBearer),
+			WithSigningMethod(jwt.SigningMethodHS256),
+			WithOptional(),
+		)
 		authenticator := MiddlewareWithRealm(a, "custom realm")
 
 		request := server.NewTestRequest(http.MethodGet, "/protected", nil)
@@ -674,7 +688,7 @@ func TestJWTAuthenticator(t *testing.T) {
 		}
 		jwtService := NewJWTService(config, &osfs.FS{})
 		mockUserService := &MockUserService[TestUser]{}
-		a := NewJWTAuthenticator(jwtService, mockUserService, WithTokenSource(TokenSourceBearer), WithSigningMethod(jwt.SigningMethodHS256))
+		a := NewJWTAuthenticator[jwt.RegisteredClaims](jwtService, mockUserService, WithTokenSource(TokenSourceBearer), WithSigningMethod(jwt.SigningMethodHS256))
 		a.Optional = true
 		authenticator := Middleware(a)
 
@@ -687,5 +701,31 @@ func TestJWTAuthenticator(t *testing.T) {
 		assert.Equal(t, http.StatusOK, resp.StatusCode)
 		assert.NoError(t, resp.Body.Close())
 		assert.Empty(t, resp.Header.Get("WWW-Authenticate"))
+	})
+}
+
+func TestConfig(t *testing.T) {
+	cfg := &JWTConfig{}
+
+	assert.Equal(t, JWTConfig{Expiry: 300}, cfg.Default())
+	ruleset := cfg.RuleSet()
+
+	expectedPaths := []string{validation.CurrentElement, "Expiry", "Secret", "RSA", "ECDSA"}
+	for _, ep := range expectedPaths {
+		assert.True(t, lo.ContainsBy(ruleset, func(r *validation.FieldRules) bool {
+			return r.Path == ep
+		}), "ruleset is expected to contain field with path %q", ep)
+	}
+
+	t.Run("KeyPairConfig", func(t *testing.T) {
+		cfg := &KeyPairConfig{}
+
+		ruleset := cfg.RuleSet()
+		expectedPaths := []string{validation.CurrentElement, "Private", "Public"}
+		for _, ep := range expectedPaths {
+			assert.True(t, lo.ContainsBy(ruleset, func(r *validation.FieldRules) bool {
+				return r.Path == ep
+			}), "ruleset is expected to contain field with path %q", ep)
+		}
 	})
 }

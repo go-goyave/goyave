@@ -10,6 +10,7 @@ var enUS = &Language{
 		"auth.jwt-invalid":               "Your authentication token is invalid.",
 		"auth.jwt-not-valid-yet":         "Your authentication token is not valid yet.",
 		"auth.jwt-expired":               "Your authentication token is expired.",
+		"auth.jwt-used-before-issued":    "Your authentication token has been issued at a future time.",
 		"parse.invalid-query":            "Failed to parse query string due to invalid syntax or unexpected input format.",
 		"parse.json-invalid-body":        "The request Content-Type indicates JSON, but the request body is empty or invalid.",
 		"parse.invalid-content-for-type": "The request content does not match its type. E.g. invalid multipart/form-data or a problem with the file upload.",

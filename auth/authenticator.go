@@ -52,7 +52,7 @@ type SchemeAuthenticator interface {
 //
 // If the record could not be found, the error returned should be of type [goyave.NotFoundError].
 type UserService[T any] interface {
-	GetBySubject(ctx context.Context, subject any) (*T, error)
+	GetBySubject(ctx context.Context, subject string) (*T, error)
 }
 
 // Unauthorizer can be implemented by authenticators to define custom behavior when authentication fails.

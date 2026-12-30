@@ -75,6 +75,9 @@
     - now takes variadic options if you want to customize the signing method and token source
     - now uses `jwt.SigningMethodHS256` as a default signing method if no signing method specified
     - sources the token from the Authorization: Bearer header by default if no `TokenSource` option is specified
+    - now has a generic type parameter for the claims type, supporting custom claims and custom claims validation. Claims added to the request context will be of that type and the input tokens are expected to be compatible with it, otherwise they will be rejected.
+    - `ClaimName` removed in favor of `jwt.Claims.GetSubject`.
+    - added a human message for when the token has been rejected because it's used before it's "issued at" (`iat`). 
   - jwt controller now takes a jwtservice as parameter directly and JWTService is exported
   - jwtservice:
     - `GetKey` removed, use `GetPrivateKey` or `GetPublicKey` instead
@@ -85,7 +88,7 @@
   - Unauthorizer.OnUnauthorized now takes a ClientError as parameter instead of `error`. Implementations should use `err.Message()` instead of `err.Error()`.
   - config basic authenticator now takes a BasicConfig parameter
   - RSA and ECDSA public and private key parsing errors are now wrapped with errwrap.
-  - `UserService.FindByUsername` renamed to `UserService.GetBySubject`. The method is supposed to return a single record, according to Goyave naming conventions, it is supposed to start with "Get". The subject is not always a username so the "username" param has been renamed to "subject".
+  - `UserService.FindByUsername` renamed to `UserService.GetBySubject`. The method is supposed to return a single record, according to Goyave naming conventions, it is supposed to start with "Get". The subject is not always a username so the "username" param has been renamed to "subject". `GetBySubject` now only accepts a string as input instead of `any`.
   - The JWT service now caches parsed keys instead of raw keys. This avoids having to re-parse the keys for every single request. 
 - testutil
   - NewTestServer removed. NewTestServerWithOptions renamed NewTestServer.

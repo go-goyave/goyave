@@ -234,17 +234,38 @@ func (s *JWTService) keyFunc(signingMethod jwt.SigningMethod) jwt.Keyfunc {
 	}
 }
 
-// TokenSource function collecting the JWT. The token is usually stored
-// in a header (`Authorization: Bearer`) or in a cookie.
-//
-// The second return value indicates if a token was found or not.
-// A token can be found but be an empty string. In that case, the token
-// is considered as absent.
-type TokenSource func(request *goyave.Request) (string, bool)
+// TokenSource collecting the JWT.
+type TokenSource interface {
+	// GetToken retrieves the token from the given request.
+	// The token is usually stored in a header (`Authorization: Bearer`) or in a cookie.
+	//
+	// The second return value indicates if a token was found or not.
+	// A token can be found but be an empty string. In that case, the token
+	// is considered as absent.
+	GetToken(request *goyave.Request) (string, bool)
+
+	// Scheme returns the scheme corresponding to the source.
+	// The returned value should be one of the values in the IANA's HTTP Authentication Schemes list.
+	// https://www.iana.org/assignments/http-authschemes/http-authschemes.xhtml
+	//
+	// For custom mechanisms outside of RFC 9110 challenge-response framework, such as cookies, it
+	// is acceptable to use a scheme that is not part of the list linked above.
+	Scheme() string
+}
+
+type tokenSourceBearer struct{}
+
+func (tokenSourceBearer) GetToken(request *goyave.Request) (string, bool) {
+	return request.BearerToken()
+}
+
+func (tokenSourceBearer) Scheme() string {
+	return "Bearer"
+}
 
 // TokenSourceBearer a [TokenSource] retrieving the JWT from the headers via [goyave.Request.BearerToken].
-func TokenSourceBearer(request *goyave.Request) (string, bool) {
-	return request.BearerToken()
+func TokenSourceBearer() TokenSource {
+	return &tokenSourceBearer{}
 }
 
 type jwtAuthenticatorOptions struct {
@@ -347,7 +368,7 @@ type JWTAuthenticator[C any, CC Claims[C], U any] struct {
 //	}
 func NewJWTAuthenticator[C any, CC Claims[C], U any](jwtService *JWTService, userService UserService[U], opts ...JWTAuthenticatorOption) *JWTAuthenticator[C, CC, U] {
 	authenticatorOpts := &jwtAuthenticatorOptions{
-		tokenSource:   TokenSourceBearer,
+		tokenSource:   TokenSourceBearer(),
 		signingMethod: jwt.SigningMethodHS256,
 	}
 	for _, o := range opts {
@@ -374,7 +395,7 @@ func NewJWTAuthenticator[C any, CC Claims[C], U any](jwtService *JWTService, use
 // If the token is valid, its claims will be added to [goyave.Request.Extra] with the key [ExtraJWTClaims].
 // The type of the claims will always be the same as generic parameter `*C`.
 func (a *JWTAuthenticator[C, CC, U]) Authenticate(request *goyave.Request) (*U, error) {
-	tokenString, ok := a.TokenSource(request)
+	tokenString, ok := a.TokenSource.GetToken(request)
 	if tokenString == "" || !ok {
 		if a.Optional {
 			return nil, nil
@@ -421,6 +442,6 @@ func (*JWTAuthenticator[C, CC, U]) makeError(language *lang.Language, err error)
 	}
 }
 
-func (*JWTAuthenticator[C, CC, U]) Scheme() string {
-	return "Bearer" // FIXME should return the value depending on the TokenSource
+func (a *JWTAuthenticator[C, CC, U]) Scheme() string {
+	return a.TokenSource.Scheme()
 }

@@ -143,6 +143,8 @@ func (l *Logger) logError(ctx context.Context, source uintptr, err error, args .
 		for _, e := range e.Unwrap() {
 			l.handleReason(ctx, e, nil, r)
 		}
+	case error:
+		l.handleReason(ctx, e, nil, r)
 	default:
 		_ = l.Handler().Handle(ctx, r)
 	}

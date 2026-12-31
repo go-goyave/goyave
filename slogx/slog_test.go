@@ -225,6 +225,11 @@ func TestLogger(t *testing.T) {
 				want: regexp.MustCompile(fmt.Sprintf(`^\n%s ERROR %s \d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2}\.\d{1,6}%s \(%s\)%s\n%stest error%s\n%sattr: %sval\n%strace: \n%s(.|\n)+\n%sreason: %stest value\n`, regexp.QuoteMeta(BGRed+WhiteBold), regexp.QuoteMeta(Reset), regexp.QuoteMeta(Gray), expectedSource, regexp.QuoteMeta(Reset), regexp.QuoteMeta(Red), regexp.QuoteMeta(Reset), regexp.QuoteMeta(WhiteBold), regexp.QuoteMeta(Reset), regexp.QuoteMeta(WhiteBold), regexp.QuoteMeta(Reset), regexp.QuoteMeta(WhiteBold), regexp.QuoteMeta(Reset))),
 			},
 			{
+				desc: "unwraped_Valuer",
+				f:    func() { l.Error(&testValuerError{}, slog.String("attr", "val")) },
+				want: regexp.MustCompile(fmt.Sprintf(`^\n%s ERROR %s \d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2}\.\d{1,6}%s \(%s\)%s\n%stest error%s\n%sattr: %sval\n%sreason: %stest value\n`, regexp.QuoteMeta(BGRed+WhiteBold), regexp.QuoteMeta(Reset), regexp.QuoteMeta(Gray), expectedSource, regexp.QuoteMeta(Reset), regexp.QuoteMeta(Red), regexp.QuoteMeta(Reset), regexp.QuoteMeta(WhiteBold), regexp.QuoteMeta(Reset), regexp.QuoteMeta(WhiteBold), regexp.QuoteMeta(Reset))),
+			},
+			{
 				desc: "fmt_multi_error", // We expect three separated messages to be printed
 				f: func() {
 					l.Error(fmt.Errorf("err message: %w, %w", fmt.Errorf("nested error"), fmt.Errorf("reason")), slog.String("attr", "val"))

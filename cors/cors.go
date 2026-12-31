@@ -59,6 +59,7 @@ func Default() *Options {
 			http.MethodDelete,
 		},
 		AllowedHeaders:   []string{"Origin", "Accept", "Content-Type", "X-Requested-With", "Authorization"},
+		ExposedHeaders:   []string{"WWW-Authenticate"},
 		AllowCredentials: false,
 		MaxAge:           time.Hour * 12,
 	}

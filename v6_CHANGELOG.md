@@ -164,6 +164,7 @@
   - The first variant language loaded is also registered without it's subtag. For example, if you load "fr-FR", it will also be registered as "fr". This allows `DetectLanguage` to return a deterministic preferred language variant when no variant is provided.
 - Comprehensive docs pass. Use doc links everywhere instead of backticks, filled gaps and fixed misleading comments.
 - All components that were importing encoding/json now import encoding/json/v2
+- cors: `WWW-Authenticate` is now in `ExposedHeaders` in the `Default` options.
 
 TODO docs pass with links
 TODO go over all TODOs/FIXMEs

@@ -137,6 +137,43 @@ func (s *JWTService) GenerateToken[C jwt.Claims](signingMethod jwt.SigningMethod
 	return signed, nil
 }
 
+// ParseToken from the input string, using the expected `signingMethod`.
+//
+// The signing method of the token must match the expected signing method. Otherwise the token is rejected.
+// Depending on the signing method family, the token signature will be checked like so:
+//   - HMAC: using [JWTConfig.Secret]
+//   - RSA: using the public key file located at the path defined in [JWTConfig.RSA]'s [KeyPairConfig.Public].
+//   - ECDSA: using the public key file located at the path defined in [JWTConfig.ECDSA]'s [KeyPairConfig.Public].
+//
+// The C parameter represents the JWT claims type, such as [jwt.MapClaims] or [jwt.RegisteredClaims].
+// It must not be a pointer.
+// The easiest way to use a custom struct type as claims is to compose with [jwt.RegisteredClaims].
+// Implementing [jwt.ClaimsValidator] is recommended to make sure your custom claims are valid.
+// Errors returned by [jwt.ClaimsValidator.Validate] should not be wrapped with [errwrap.New] because
+// they are not system errors.
+//
+//	type CustomClaims struct {
+//		CustomField string `json:"custom_field,omitempty"`
+//		jwt.RegisteredClaims
+//	}
+//
+//	func (c CustomClaims) Validate() error {
+//		if c.CustomField != "foo" {
+//			return errors.New("custom_field value must be 'foo'")
+//		}
+//		return nil
+//	}
+//
+// Even if this method doesn't return an error, it is still recommended to check [jwt.Token.Valid].
+func (s *JWTService) ParseToken[C any, CC Claims[C]](tokenString string, signingMethod jwt.SigningMethod, opts ...jwt.ParserOption) (*jwt.Token, error) {
+	claims := CC(new(C))
+	token, err := jwt.ParseWithClaims(tokenString, claims, s.keyFunc(signingMethod), opts...)
+	if err != nil {
+		return nil, err
+	}
+	return token, nil
+}
+
 // getKey read the file from the service's filesystem, parses the key with the given
 // `parseFn` and returns the parsed key.
 // The key is expected to be PEM-encoded.
@@ -315,7 +352,7 @@ type Claims[T any] interface {
 //
 // The U parameter represents the user DTO and should not be a pointer.
 type JWTAuthenticator[C any, CC Claims[C], U any] struct {
-	JWTService *JWTService // TODO use an interface for the JWT service
+	JWTService *JWTService // We don't use an interface because interfaces cannot have generic type parameters
 
 	UserService UserService[U]
 
@@ -395,11 +432,11 @@ func (a *JWTAuthenticator[C, CC, U]) Authenticate(request *goyave.Request) (*U, 
 		return nil, NewUnauthorizedError(a.TokenSource.Scheme(), request.Lang.Get("auth.no-credentials-provided"))
 	}
 
-	claims := CC(new(C))
-	token, err := jwt.ParseWithClaims(tokenString, claims, a.JWTService.keyFunc(a.SigningMethod), a.ParserOptions...) // TODO add Parse method to JWTService
+	token, err := a.JWTService.ParseToken[C, CC](tokenString, a.SigningMethod, a.ParserOptions...)
 	if err != nil || !token.Valid {
 		return nil, a.makeError(request.Lang, err)
 	}
+	claims := token.Claims.(CC)
 
 	request.Extra[ExtraJWTClaims{}] = claims
 

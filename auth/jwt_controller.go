@@ -21,8 +21,8 @@ type TokenFunc[T any] func(request *goyave.Request, user *T) (string, error)
 //
 // The T parameter represents the user DTO and should not be a pointer. The DTO used should be
 // different from the DTO returned to clients as a response because it needs to contain the user's password.
-type JWTController[T any] struct { // TODO refresh token
-	JWTService *JWTService // TODO use interface for JWTService
+type JWTController[T any] struct {
+	JWTService *JWTService // We don't use an interface because interfaces cannot have generic type parameters
 
 	UserService UserService[T]
 

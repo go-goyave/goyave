@@ -79,21 +79,22 @@
     - now has a generic type parameter for the claims type, supporting custom claims and custom claims validation. Claims added to the request context will be of that type and the input tokens are expected to be compatible with it, otherwise they will be rejected.
     - `ClaimName` removed in favor of `jwt.Claims.GetSubject`.
     - added a human message for when the token has been rejected because it's used before it's "issued at" (`iat`). 
-  - jwt controller now takes a jwtservice as parameter directly and JWTService is exported
-  - jwtservice:
+  - jwt controller now takes a `*JWTService` as parameter directly and JWTService is exported
+  - `JWTService`:
     - `GetKey` removed, use `GetPrivateKey` or `GetPublicKey` instead
     - `GenerateTokenWithClaims` removed and consolidated with `GenerateToken`.
     - `GenerateToken` now takes a signing method and claims parameters instead of a username. It supports custom claims type and forward-compatible JWT generation options
     - `GenerateToken` now also sets the "issued at" (`iat`) claim.
     - The JWT service now caches parsed keys instead of raw keys. This avoids having to re-parse the keys for every single request. 
-  - authenticator interface:
+    - RSA and ECDSA public and private key parsing errors are now wrapped with errwrap.
+    - Added `JWTService.ParseToken`, which exposes a way to benefit from the service's key management system for token parsing as well. Because the key function is unexported, the `JWTService` was limited to token generation only.
+  - `Authenticator` interface:
     - Encourage the use of `goyave.ClientError`. `*errwrap.Error` is now considered a system error. Don't use panic inside authenticators anymore.
     - A new type `auth.UnauthorizedError` wraps `goyave.UnauthorizedError` and holds the necessary information to build the `WWW-Authenticate` header with full RFC compliance. It is now recommended for Authenticators to return an error built with `auth.NewUnauthorizedError` when authentication failed.
     - `WWW-Authenticate` header no longer contains the `charset="UTF-8"` parameter by default. Only the `BasicAuthenticator` and `ConfigBasicAuthenticator` add it explicitly. `JWTAuthenticator` now adds the `error` and `error_description` parameters to the header.
     - `SchemeAuthenticator` removed. The scheme is now reported by the `UnauthorizedError` returned by the `Authenticator` implementation.
     - `Unauthorizer.OnUnauthorized` now takes a `ClientError` as parameter instead of `error`. Implementations should use `err.Message()` instead of `err.Error()`.
   - config basic authenticator now takes a BasicConfig parameter
-  - RSA and ECDSA public and private key parsing errors are now wrapped with errwrap.
   - `UserService.FindByUsername` renamed to `UserService.GetBySubject`. The method is supposed to return a single record, according to Goyave naming conventions, it is supposed to start with "Get". The subject is not always a username so the "username" param has been renamed to "subject". `GetBySubject` now only accepts a string as input instead of `any`.
   - Default realm for the WWW-Autenticate header changed from "Authorization required" to "api".
 - testutil

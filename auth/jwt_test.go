@@ -20,7 +20,7 @@ import (
 )
 
 func TestJWTService(t *testing.T) {
-	t.Run("GenerateToken", func(t *testing.T) {
+	t.Run("generate_and_parse", func(t *testing.T) {
 		rootDir := testutil.FindRootDirectory()
 		cases := []struct {
 			desc          string
@@ -79,20 +79,19 @@ func TestJWTService(t *testing.T) {
 
 					tokenString, err := service.GenerateToken(c.signingMethod, inputClaims)
 					require.NoError(t, err)
-					parsedToken, err := jwt.ParseWithClaims(tokenString, &CustomClaims{}, service.keyFunc(c.signingMethod))
+					parsedToken, err := service.ParseToken[CustomClaims](tokenString, c.signingMethod)
 
 					require.NoError(t, err)
 					assert.True(t, parsedToken.Valid)
 					assert.Equal(t, c.signingMethod, parsedToken.Method)
 
 					claims, ok := parsedToken.Claims.(*CustomClaims)
-					if assert.True(t, ok) {
-						assert.Equal(t, "test", claims.CustomField)
-						assert.Equal(t, "johndoe", claims.Subject)
-						assert.Equal(t, jwt.NewNumericDate(now), claims.NotBefore)
-						assert.Equal(t, jwt.NewNumericDate(now), claims.IssuedAt)
-						assert.Equal(t, jwt.NewNumericDate(now.Add(expiry)), claims.ExpiresAt)
-					}
+					require.True(t, ok)
+					assert.Equal(t, "test", claims.CustomField)
+					assert.Equal(t, "johndoe", claims.Subject)
+					assert.Equal(t, jwt.NewNumericDate(now), claims.NotBefore)
+					assert.Equal(t, jwt.NewNumericDate(now), claims.IssuedAt)
+					assert.Equal(t, jwt.NewNumericDate(now.Add(expiry)), claims.ExpiresAt)
 				})
 			})
 		}

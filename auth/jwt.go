@@ -25,8 +25,9 @@ type JWTConfig struct {
 	// Secret the secret value used for HMAC signatures.
 	Secret string
 
-	RSA   KeyPairConfig
-	ECDSA KeyPairConfig
+	RSA     KeyPairConfig
+	ECDSA   KeyPairConfig
+	Ed25519 KeyPairConfig
 
 	// Expiry defined the number of seconds a token is valid for.
 	// Defaults to 300s.
@@ -40,6 +41,7 @@ func (c JWTConfig) RuleSet() validation.RuleSet {
 		{Path: "Secret", Rules: validation.List{validation.String()}},
 		{Path: "RSA", Rules: c.RSA.RuleSet()},
 		{Path: "ECDSA", Rules: c.ECDSA.RuleSet()},
+		{Path: "Ed25519", Rules: c.Ed25519.RuleSet()},
 	}
 }
 
@@ -204,7 +206,7 @@ func (s *JWTService) getKey[T any](filePath string, parseFn func(rawKey []byte) 
 // GetPrivateKey loads the private key that corresponds to the given `signingMethod`.
 func (s *JWTService) GetPrivateKey(signingMethod jwt.SigningMethod) (any, error) {
 	switch signingMethod.(type) {
-	case *jwt.SigningMethodRSA:
+	case *jwt.SigningMethodRSA, *jwt.SigningMethodRSAPSS:
 		key, err := s.getKey(s.config.RSA.Private, jwt.ParseRSAPrivateKeyFromPEM)
 		if err != nil {
 			return nil, errwrap.New(err)
@@ -216,7 +218,12 @@ func (s *JWTService) GetPrivateKey(signingMethod jwt.SigningMethod) (any, error)
 			return nil, errwrap.New(err)
 		}
 		return key, nil
-	// TODO handle more signing methods
+	case *jwt.SigningMethodEd25519:
+		key, err := s.getKey(s.config.Ed25519.Private, jwt.ParseEdPrivateKeyFromPEM)
+		if err != nil {
+			return nil, errwrap.New(err)
+		}
+		return key, nil
 	case *jwt.SigningMethodHMAC:
 		return []byte(s.config.Secret), nil
 	default:
@@ -227,7 +234,7 @@ func (s *JWTService) GetPrivateKey(signingMethod jwt.SigningMethod) (any, error)
 // GetPublicKey loads the public key that corresponds to the given `signingMethod`.
 func (s *JWTService) GetPublicKey(signingMethod jwt.SigningMethod) (any, error) {
 	switch signingMethod.(type) {
-	case *jwt.SigningMethodRSA:
+	case *jwt.SigningMethodRSA, *jwt.SigningMethodRSAPSS:
 		key, err := s.getKey(s.config.RSA.Public, jwt.ParseRSAPublicKeyFromPEM)
 		if err != nil {
 			return nil, errwrap.New(err)
@@ -235,6 +242,12 @@ func (s *JWTService) GetPublicKey(signingMethod jwt.SigningMethod) (any, error) 
 		return key, nil
 	case *jwt.SigningMethodECDSA:
 		key, err := s.getKey(s.config.ECDSA.Public, jwt.ParseECPublicKeyFromPEM)
+		if err != nil {
+			return nil, errwrap.New(err)
+		}
+		return key, nil
+	case *jwt.SigningMethodEd25519:
+		key, err := s.getKey(s.config.Ed25519.Public, jwt.ParseEdPublicKeyFromPEM)
 		if err != nil {
 			return nil, errwrap.New(err)
 		}
@@ -253,8 +266,16 @@ func (s *JWTService) keyFunc(signingMethod jwt.SigningMethod) jwt.Keyfunc {
 			if _, ok := token.Method.(*jwt.SigningMethodRSA); !ok {
 				return nil, fmt.Errorf("unexpected signing method: %v", token.Header["alg"])
 			}
+		case *jwt.SigningMethodRSAPSS:
+			if _, ok := token.Method.(*jwt.SigningMethodRSAPSS); !ok {
+				return nil, fmt.Errorf("unexpected signing method: %v", token.Header["alg"])
+			}
 		case *jwt.SigningMethodECDSA:
 			if _, ok := token.Method.(*jwt.SigningMethodECDSA); !ok {
+				return nil, fmt.Errorf("unexpected signing method: %v", token.Header["alg"])
+			}
+		case *jwt.SigningMethodEd25519:
+			if _, ok := token.Method.(*jwt.SigningMethodEd25519); !ok {
 				return nil, fmt.Errorf("unexpected signing method: %v", token.Header["alg"])
 			}
 		case *jwt.SigningMethodHMAC, nil:

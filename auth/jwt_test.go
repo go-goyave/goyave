@@ -19,6 +19,21 @@ import (
 	"goyave.dev/goyave/v6/validation"
 )
 
+// mockSigningMethod mock for [jwt.SigningMethod], used to test how unsupported signing methods behave
+type mockSigningMethod struct{}
+
+func (m *mockSigningMethod) Alg() string {
+	return "unsupported"
+}
+
+func (m *mockSigningMethod) Sign(_ string, _ any) ([]byte, error) {
+	return nil, nil
+}
+
+func (m *mockSigningMethod) Verify(_ string, _ []byte, _ any) error {
+	return nil
+}
+
 func TestJWTService(t *testing.T) {
 	t.Run("generate_and_parse", func(t *testing.T) {
 		rootDir := testutil.FindRootDirectory()
@@ -47,7 +62,18 @@ func TestJWTService(t *testing.T) {
 				signingMethod: jwt.SigningMethodRS256,
 			},
 			{
-				desc: "ECSDA",
+				desc: "RSA-PSS",
+				config: &JWTConfig{
+					Expiry: 20,
+					RSA: KeyPairConfig{
+						Public:  path.Join(rootDir, "resources/rsa/public.pem"),
+						Private: path.Join(rootDir, "resources/rsa/private.pem"),
+					},
+				},
+				signingMethod: jwt.SigningMethodPS256,
+			},
+			{
+				desc: "ECDSA",
 				config: &JWTConfig{
 					Expiry: 20,
 					ECDSA: KeyPairConfig{
@@ -56,6 +82,17 @@ func TestJWTService(t *testing.T) {
 					},
 				},
 				signingMethod: jwt.SigningMethodES256,
+			},
+			{
+				desc: "Ed25519",
+				config: &JWTConfig{
+					Expiry: 20,
+					Ed25519: KeyPairConfig{
+						Public:  path.Join(rootDir, "resources/ed25519/public.pem"),
+						Private: path.Join(rootDir, "resources/ed25519/private.pem"),
+					},
+				},
+				signingMethod: jwt.SigningMethodEdDSA,
 			},
 		}
 
@@ -174,7 +211,7 @@ func TestJWTService(t *testing.T) {
 		}
 		service := NewJWTService(config, &osfs.FS{})
 
-		_, err := service.GenerateToken(jwt.SigningMethodPS256, jwt.MapClaims{})
+		_, err := service.GenerateToken(&mockSigningMethod{}, jwt.MapClaims{})
 		require.Error(t, err)
 		assert.ErrorContains(t, err, "unsupported JWT signing method")
 	})
@@ -253,6 +290,22 @@ func TestJWTAuthenticator(t *testing.T) {
 			wantSuccess: true,
 		},
 		{
+			desc: "success_rsa_pss",
+			config: &JWTConfig{
+				Expiry: 20,
+				RSA: KeyPairConfig{
+					Public:  path.Join(rootDir, "resources/rsa/public.pem"),
+					Private: path.Join(rootDir, "resources/rsa/private.pem"),
+				},
+			},
+			genSigningMethod:   jwt.SigningMethodPS256,
+			checkSigningMethod: jwt.SigningMethodPS256,
+			claims: func(user *TestUser, _ time.Time) *jwt.RegisteredClaims {
+				return &jwt.RegisteredClaims{Subject: user.Email}
+			},
+			wantSuccess: true,
+		},
+		{
 			desc: "success_ecdsa",
 			config: &JWTConfig{
 				Expiry: 20,
@@ -263,6 +316,22 @@ func TestJWTAuthenticator(t *testing.T) {
 			},
 			genSigningMethod:   jwt.SigningMethodES256,
 			checkSigningMethod: jwt.SigningMethodES256,
+			claims: func(user *TestUser, _ time.Time) *jwt.RegisteredClaims {
+				return &jwt.RegisteredClaims{Subject: user.Email}
+			},
+			wantSuccess: true,
+		},
+		{
+			desc: "success_ed25519",
+			config: &JWTConfig{
+				Expiry: 20,
+				Ed25519: KeyPairConfig{
+					Public:  path.Join(rootDir, "resources/ed25519/public.pem"),
+					Private: path.Join(rootDir, "resources/ed25519/private.pem"),
+				},
+			},
+			genSigningMethod:   jwt.SigningMethodEdDSA,
+			checkSigningMethod: jwt.SigningMethodEdDSA,
 			claims: func(user *TestUser, _ time.Time) *jwt.RegisteredClaims {
 				return &jwt.RegisteredClaims{Subject: user.Email}
 			},
@@ -357,6 +426,21 @@ func TestJWTAuthenticator(t *testing.T) {
 			wantHeaderValue: `Bearer realm="api", error="invalid_token", error_description="token is unverifiable: error while executing keyfunc: unexpected signing method: HS256"`,
 		},
 		{
+			desc: "unexpected_method_rsa_pss",
+			config: &JWTConfig{
+				Expiry: 20,
+				Secret: "secret",
+			},
+			genSigningMethod:   jwt.SigningMethodHS256,
+			checkSigningMethod: jwt.SigningMethodPS256,
+			claims: func(user *TestUser, _ time.Time) *jwt.RegisteredClaims {
+				return &jwt.RegisteredClaims{Subject: user.Email}
+			},
+			wantSuccess:     false,
+			wantMessage:     "auth.jwt-invalid",
+			wantHeaderValue: `Bearer realm="api", error="invalid_token", error_description="token is unverifiable: error while executing keyfunc: unexpected signing method: HS256"`,
+		},
+		{
 			desc: "unexpected_method_ecdsa",
 			config: &JWTConfig{
 				Expiry: 20,
@@ -364,6 +448,21 @@ func TestJWTAuthenticator(t *testing.T) {
 			},
 			genSigningMethod:   jwt.SigningMethodHS256,
 			checkSigningMethod: jwt.SigningMethodES256,
+			claims: func(user *TestUser, _ time.Time) *jwt.RegisteredClaims {
+				return &jwt.RegisteredClaims{Subject: user.Email}
+			},
+			wantSuccess:     false,
+			wantMessage:     "auth.jwt-invalid",
+			wantHeaderValue: `Bearer realm="api", error="invalid_token", error_description="token is unverifiable: error while executing keyfunc: unexpected signing method: HS256"`,
+		},
+		{
+			desc: "unexpected_method_ed25519",
+			config: &JWTConfig{
+				Expiry: 20,
+				Secret: "secret",
+			},
+			genSigningMethod:   jwt.SigningMethodHS256,
+			checkSigningMethod: jwt.SigningMethodEdDSA,
 			claims: func(user *TestUser, _ time.Time) *jwt.RegisteredClaims {
 				return &jwt.RegisteredClaims{Subject: user.Email}
 			},
@@ -575,7 +674,7 @@ func TestJWTAuthenticator(t *testing.T) {
 		}
 		jwtService := NewJWTService(config, &osfs.FS{})
 		mockUserService := &MockUserService[TestUser]{}
-		a := NewJWTAuthenticator[jwt.RegisteredClaims](jwtService, mockUserService, WithTokenSource(TokenSourceBearer()), WithSigningMethod(jwt.SigningMethodPS256))
+		a := NewJWTAuthenticator[jwt.RegisteredClaims](jwtService, mockUserService, WithTokenSource(TokenSourceBearer()), WithSigningMethod(&mockSigningMethod{}))
 		authenticator := Middleware(a)
 
 		token, err := jwtService.GenerateToken(jwt.SigningMethodHS256, &jwt.RegisteredClaims{Subject: "johndoe@example.org"})
@@ -715,7 +814,7 @@ func TestConfig(t *testing.T) {
 	assert.Equal(t, JWTConfig{Expiry: 300}, cfg.Default())
 	ruleset := cfg.RuleSet()
 
-	expectedPaths := []string{validation.CurrentElement, "Expiry", "Secret", "RSA", "ECDSA"}
+	expectedPaths := []string{validation.CurrentElement, "Expiry", "Secret", "RSA", "ECDSA", "Ed25519"}
 	for _, ep := range expectedPaths {
 		assert.True(t, lo.ContainsBy(ruleset, func(r *validation.FieldRules) bool {
 			return r.Path == ep

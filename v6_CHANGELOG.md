@@ -88,6 +88,7 @@
     - The JWT service now caches parsed keys instead of raw keys. This avoids having to re-parse the keys for every single request. 
     - RSA and ECDSA public and private key parsing errors are now wrapped with errwrap.
     - Added `JWTService.ParseToken`, which exposes a way to benefit from the service's key management system for token parsing as well. Because the key function is unexported, the `JWTService` was limited to token generation only.
+    - Added support for RSA-PSS and Ed25519 signing methods.
   - `Authenticator` interface:
     - Encourage the use of `goyave.ClientError`. `*errwrap.Error` is now considered a system error. Don't use panic inside authenticators anymore.
     - A new type `auth.UnauthorizedError` wraps `goyave.UnauthorizedError` and holds the necessary information to build the `WWW-Authenticate` header with full RFC compliance. It is now recommended for Authenticators to return an error built with `auth.NewUnauthorizedError` when authentication failed.

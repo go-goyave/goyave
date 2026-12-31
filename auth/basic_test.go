@@ -71,7 +71,7 @@ func TestBasicAuthenticator(t *testing.T) {
 		assert.NoError(t, resp.Body.Close())
 		require.NoError(t, err)
 		assert.Equal(t, map[string]string{"error": server.Lang.GetDefault().Get("auth.invalid-credentials")}, body)
-		assert.Equal(t, `Basic realm="Authorization required", charset="UTF-8"`, resp.Header.Get("WWW-Authenticate"))
+		assert.Equal(t, `Basic realm="api", charset="UTF-8"`, resp.Header.Get("WWW-Authenticate"))
 	})
 
 	t.Run("not_found", func(t *testing.T) {
@@ -92,7 +92,7 @@ func TestBasicAuthenticator(t *testing.T) {
 		assert.NoError(t, resp.Body.Close())
 		require.NoError(t, err)
 		assert.Equal(t, map[string]string{"error": server.Lang.GetDefault().Get("auth.invalid-credentials")}, body)
-		assert.Equal(t, `Basic realm="Authorization required", charset="UTF-8"`, resp.Header.Get("WWW-Authenticate"))
+		assert.Equal(t, `Basic realm="api", charset="UTF-8"`, resp.Header.Get("WWW-Authenticate"))
 	})
 
 	t.Run("service_error", func(t *testing.T) {
@@ -195,7 +195,7 @@ func TestBasicAuthenticator(t *testing.T) {
 		assert.NoError(t, resp.Body.Close())
 		require.NoError(t, err)
 		assert.Equal(t, map[string]string{"error": server.Lang.GetDefault().Get("auth.no-credentials-provided")}, body)
-		assert.Equal(t, `Basic realm="Authorization required", charset="UTF-8"`, resp.Header.Get("WWW-Authenticate"))
+		assert.Equal(t, `Basic realm="api", charset="UTF-8"`, resp.Header.Get("WWW-Authenticate"))
 	})
 
 	t.Run("non-existing_password_field", func(t *testing.T) {
@@ -248,7 +248,7 @@ func TestConfigBasicAuthenticator(t *testing.T) {
 		assert.NoError(t, resp.Body.Close())
 		require.NoError(t, err)
 		assert.Equal(t, map[string]string{"error": server.Lang.GetDefault().Get("auth.invalid-credentials")}, body)
-		assert.Equal(t, `Basic realm="Authorization required", charset="UTF-8"`, resp.Header.Get("WWW-Authenticate"))
+		assert.Equal(t, `Basic realm="api", charset="UTF-8"`, resp.Header.Get("WWW-Authenticate"))
 	})
 
 	t.Run("no_auth", func(t *testing.T) {

@@ -16,10 +16,6 @@ import (
 	"goyave.dev/goyave/v6/util/typeutil"
 )
 
-// TODO feature support for golang-jwt/jwt/v5 + more flexibility (more signing methods, don't assume HS256 would be the default everywhere, OIDC discovery, OAuth compatibility or overkill?)
-// Basic OAuth compatibility would make the JWTController better. Currently it's very basic.
-// https://github.com/go-goyave/goyave/issues/255#issuecomment-3526990125
-
 // ExtraJWTClaims when using the built-in [JWTAuthenticator], this
 // key can be used to retrieve the JWT claims in the [goyave.Request.Extra].
 type ExtraJWTClaims struct{}
@@ -183,6 +179,7 @@ func (s *JWTService) GetPrivateKey(signingMethod jwt.SigningMethod) (any, error)
 			return nil, errwrap.New(err)
 		}
 		return key, nil
+	// TODO handle more signing methods
 	case *jwt.SigningMethodHMAC:
 		return []byte(s.config.Secret), nil
 	default:
@@ -244,13 +241,8 @@ type TokenSource interface {
 	// is considered as absent.
 	GetToken(request *goyave.Request) (string, bool)
 
-	// Scheme returns the scheme corresponding to the source.
-	// The returned value should be one of the values in the IANA's HTTP Authentication Schemes list.
-	// https://www.iana.org/assignments/http-authschemes/http-authschemes.xhtml
-	//
-	// For custom mechanisms outside of RFC 9110 challenge-response framework, such as cookies, it
-	// is acceptable to use a scheme that is not part of the list linked above.
-	Scheme() string
+	// Scheme returns the [Scheme] corresponding to the source.
+	Scheme() Scheme
 }
 
 type tokenSourceBearer struct{}
@@ -259,8 +251,8 @@ func (tokenSourceBearer) GetToken(request *goyave.Request) (string, bool) {
 	return request.BearerToken()
 }
 
-func (tokenSourceBearer) Scheme() string {
-	return "Bearer"
+func (tokenSourceBearer) Scheme() Scheme {
+	return SchemeBearer
 }
 
 // TokenSourceBearer a [TokenSource] retrieving the JWT from the headers via [goyave.Request.BearerToken].
@@ -400,11 +392,11 @@ func (a *JWTAuthenticator[C, CC, U]) Authenticate(request *goyave.Request) (*U, 
 		if a.Optional {
 			return nil, nil
 		}
-		return nil, goyave.Unauthorized(request.Lang.Get("auth.no-credentials-provided"))
+		return nil, NewUnauthorizedError(a.TokenSource.Scheme(), request.Lang.Get("auth.no-credentials-provided"))
 	}
 
 	claims := CC(new(C))
-	token, err := jwt.ParseWithClaims(tokenString, claims, a.JWTService.keyFunc(a.SigningMethod), a.ParserOptions...)
+	token, err := jwt.ParseWithClaims(tokenString, claims, a.JWTService.keyFunc(a.SigningMethod), a.ParserOptions...) // TODO add Parse method to JWTService
 	if err != nil || !token.Valid {
 		return nil, a.makeError(request.Lang, err)
 	}
@@ -413,12 +405,12 @@ func (a *JWTAuthenticator[C, CC, U]) Authenticate(request *goyave.Request) (*U, 
 
 	subject, err := claims.GetSubject()
 	if err != nil {
-		return nil, goyave.Unauthorized(request.Lang.Get("auth.invalid-credentials"))
+		return nil, NewUnauthorizedError(a.TokenSource.Scheme(), request.Lang.Get("auth.invalid-credentials"), a.headerParams("malformed token: missing sub")...)
 	}
 	user, err := a.UserService.GetBySubject(request.Context(), subject)
 	if err != nil {
 		if isNotFound(err) {
-			return nil, goyave.Unauthorized(request.Lang.Get("auth.invalid-credentials"))
+			return nil, NewUnauthorizedError(a.TokenSource.Scheme(), request.Lang.Get("auth.invalid-credentials"), a.headerParams("unknown user")...)
 		}
 		return nil, errwrap.New(err)
 	}
@@ -426,22 +418,28 @@ func (a *JWTAuthenticator[C, CC, U]) Authenticate(request *goyave.Request) (*U, 
 	return user, nil
 }
 
-func (*JWTAuthenticator[C, CC, U]) makeError(language *lang.Language, err error) error {
+func (a *JWTAuthenticator[C, CC, U]) makeError(language *lang.Language, err error) error {
 	if _, ok := errors.AsType[*errwrap.Error](err); ok { // System error
 		return errwrap.New(err)
 	}
+	scheme := a.TokenSource.Scheme()
 	switch {
 	case errors.Is(err, jwt.ErrTokenNotValidYet):
-		return goyave.Unauthorized(language.Get("auth.jwt-not-valid-yet"))
+		return NewUnauthorizedError(scheme, language.Get("auth.jwt-not-valid-yet"), a.headerParams(err.Error())...)
 	case errors.Is(err, jwt.ErrTokenExpired):
-		return goyave.Unauthorized(language.Get("auth.jwt-expired"))
+		return NewUnauthorizedError(scheme, language.Get("auth.jwt-expired"), a.headerParams(err.Error())...)
 	case errors.Is(err, jwt.ErrTokenUsedBeforeIssued):
-		return goyave.Unauthorized(language.Get("auth.jwt-used-before-issued"))
+		return NewUnauthorizedError(scheme, language.Get("auth.jwt-used-before-issued"), a.headerParams(err.Error())...)
 	default:
-		return goyave.Unauthorized(language.Get("auth.jwt-invalid"))
+		return NewUnauthorizedError(scheme, language.Get("auth.jwt-invalid"), a.headerParams(err.Error())...)
 	}
 }
 
-func (a *JWTAuthenticator[C, CC, U]) Scheme() string {
-	return a.TokenSource.Scheme()
+var headerParamErrorInvalidToken = AuthenticateHeaderParam{Name: "error", Value: "invalid_token"}
+
+func (*JWTAuthenticator[C, CC, U]) headerParams(description string) []AuthenticateHeaderParam {
+	return []AuthenticateHeaderParam{
+		headerParamErrorInvalidToken,
+		{Name: "error_description", Value: description},
+	}
 }

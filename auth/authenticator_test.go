@@ -98,7 +98,7 @@ func TestAuthenticator(t *testing.T) {
 		assert.NoError(t, resp.Body.Close())
 		require.NoError(t, err)
 		assert.Equal(t, map[string]string{"error": server.Lang.GetDefault().Get("auth.invalid-credentials")}, body)
-		assert.Equal(t, `Basic realm="Authorization required", charset="UTF-8"`, resp.Header.Get("WWW-Authenticate"))
+		assert.Equal(t, `Basic realm="api", charset="UTF-8"`, resp.Header.Get("WWW-Authenticate"))
 	})
 
 	t.Run("NoAuth", func(t *testing.T) {
@@ -148,7 +148,7 @@ func TestAuthenticator(t *testing.T) {
 		assert.NoError(t, resp.Body.Close())
 		require.NoError(t, err)
 		assert.Equal(t, map[string]string{"custom error key": server.Lang.GetDefault().Get("auth.invalid-credentials")}, body)
-		assert.Equal(t, `Basic realm="Authorization required", charset="UTF-8"`, resp.Header.Get("WWW-Authenticate"))
+		assert.Equal(t, `Basic realm="api", charset="UTF-8"`, resp.Header.Get("WWW-Authenticate"))
 	})
 
 	t.Run("MiddlewareWithRealm", func(t *testing.T) {
@@ -170,27 +170,6 @@ func TestAuthenticator(t *testing.T) {
 		require.NoError(t, err)
 		assert.Equal(t, map[string]string{"custom error key": server.Lang.GetDefault().Get("auth.invalid-credentials")}, body)
 		assert.Equal(t, `Basic realm="custom realm", charset="UTF-8"`, resp.Header.Get("WWW-Authenticate"))
-	})
-
-	t.Run("MiddlewareWithRealmNoScheme", func(t *testing.T) {
-		t.Parallel()
-		server, user, _ := prepareAuthenticatorTest(t)
-
-		config := &BasicConfig{Username: "johndoe", Password: "secret"}
-		authenticator := MiddlewareWithRealm(&TestNoScheme{config: config}, "custom realm")
-
-		request := server.NewTestRequest(http.MethodGet, "/protected", nil)
-		request.Request().SetBasicAuth(user.Email, "incorrect password")
-		request.Route = &goyave.Route{Meta: map[any]any{MetaAuth{}: true}}
-		resp := server.TestMiddleware(authenticator, request, func(response *goyave.Response, _ *goyave.Request) {
-			response.Status(http.StatusOK)
-		})
-		assert.Equal(t, http.StatusUnauthorized, resp.StatusCode)
-		body, err := testutil.ReadJSONBody[map[string]string](resp.Body)
-		assert.NoError(t, resp.Body.Close())
-		require.NoError(t, err)
-		assert.Equal(t, map[string]string{"error": server.Lang.GetDefault().Get("auth.invalid-credentials")}, body)
-		assert.Empty(t, resp.Header.Get("WWW-Authenticate")) // Authentication doesn't implement SchemeAuthenticator, header should not be added
 	})
 }
 

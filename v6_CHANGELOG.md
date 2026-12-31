@@ -85,12 +85,17 @@
     - `GenerateTokenWithClaims` removed and consolidated with `GenerateToken`.
     - `GenerateToken` now takes a signing method and claims parameters instead of a username. It supports custom claims type and forward-compatible JWT generation options
     - `GenerateToken` now also sets the "issued at" (`iat`) claim.
-  - authenticator: encourage the use of ClientError. *errwrap.Error is now considered a system error. Don't use panic inside authenticators anymore.
-  - Unauthorizer.OnUnauthorized now takes a ClientError as parameter instead of `error`. Implementations should use `err.Message()` instead of `err.Error()`.
+    - The JWT service now caches parsed keys instead of raw keys. This avoids having to re-parse the keys for every single request. 
+  - authenticator interface:
+    - Encourage the use of `goyave.ClientError`. `*errwrap.Error` is now considered a system error. Don't use panic inside authenticators anymore.
+    - A new type `auth.UnauthorizedError` wraps `goyave.UnauthorizedError` and holds the necessary information to build the `WWW-Authenticate` header with full RFC compliance. It is now recommended for Authenticators to return an error built with `auth.NewUnauthorizedError` when authentication failed.
+    - `WWW-Authenticate` header no longer contains the `charset="UTF-8"` parameter by default. Only the `BasicAuthenticator` and `ConfigBasicAuthenticator` add it explicitly. `JWTAuthenticator` now adds the `error` and `error_description` parameters to the header.
+    - `SchemeAuthenticator` removed. The scheme is now reported by the `UnauthorizedError` returned by the `Authenticator` implementation.
+    - `Unauthorizer.OnUnauthorized` now takes a `ClientError` as parameter instead of `error`. Implementations should use `err.Message()` instead of `err.Error()`.
   - config basic authenticator now takes a BasicConfig parameter
   - RSA and ECDSA public and private key parsing errors are now wrapped with errwrap.
   - `UserService.FindByUsername` renamed to `UserService.GetBySubject`. The method is supposed to return a single record, according to Goyave naming conventions, it is supposed to start with "Get". The subject is not always a username so the "username" param has been renamed to "subject". `GetBySubject` now only accepts a string as input instead of `any`.
-  - The JWT service now caches parsed keys instead of raw keys. This avoids having to re-parse the keys for every single request. 
+  - Default realm for the WWW-Autenticate header changed from "Authorization required" to "api".
 - testutil
   - NewTestServer removed. NewTestServerWithOptions renamed NewTestServer.
   - NewTestServer doesn't load configuration from files anymore. It only loads the default values `config.LoadDefault()` (but replace port with 0 for auto assignment) if no Config is provided in the options.

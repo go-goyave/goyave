@@ -10,7 +10,6 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"gorm.io/gorm"
 	"goyave.dev/goyave/v6"
 	"goyave.dev/goyave/v6/util/fsutil/osfs"
 	"goyave.dev/goyave/v6/util/testutil"
@@ -118,7 +117,7 @@ func TestJWTController(t *testing.T) {
 		}
 		jwtService := NewJWTService(config, &osfs.FS{})
 
-		mockUserService := &MockUserService[TestUser]{err: fmt.Errorf("test errors: %w", gorm.ErrRecordNotFound)}
+		mockUserService := &MockUserService[TestUser]{err: fmt.Errorf("test errors: %w", goyave.ErrNotFound)}
 		controller := NewJWTController(jwtService, mockUserService, "Password")
 		server.Router().Controller(controller)
 

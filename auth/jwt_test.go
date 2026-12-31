@@ -221,6 +221,7 @@ func TestJWTAuthenticator(t *testing.T) {
 		claims             func(user *TestUser, now time.Time) *jwt.RegisteredClaims
 		additionalOptions  []JWTAuthenticatorOption
 		wantMessage        string
+		wantHeaderValue    string
 		wantSuccess        bool
 	}{
 		{
@@ -282,8 +283,9 @@ func TestJWTAuthenticator(t *testing.T) {
 					NotBefore: jwt.NewNumericDate(now.Add(time.Hour)),
 				}
 			},
-			wantSuccess: false,
-			wantMessage: "auth.jwt-not-valid-yet",
+			wantSuccess:     false,
+			wantMessage:     "auth.jwt-not-valid-yet",
+			wantHeaderValue: `Bearer realm="api", error="invalid_token", error_description="token has invalid claims: token is not valid yet"`,
 		},
 		{
 			desc: "token_used_before_issued",
@@ -300,8 +302,9 @@ func TestJWTAuthenticator(t *testing.T) {
 					IssuedAt: jwt.NewNumericDate(now.Add(time.Hour)),
 				}
 			},
-			wantSuccess: false,
-			wantMessage: "auth.jwt-used-before-issued",
+			wantSuccess:     false,
+			wantMessage:     "auth.jwt-used-before-issued",
+			wantHeaderValue: `Bearer realm="api", error="invalid_token", error_description="token has invalid claims: token used before issued"`,
 		},
 		{
 			desc: "token_expired",
@@ -317,8 +320,9 @@ func TestJWTAuthenticator(t *testing.T) {
 					ExpiresAt: jwt.NewNumericDate(now.Add(-time.Hour)),
 				}
 			},
-			wantSuccess: false,
-			wantMessage: "auth.jwt-expired",
+			wantSuccess:     false,
+			wantMessage:     "auth.jwt-expired",
+			wantHeaderValue: `Bearer realm="api", error="invalid_token", error_description="token has invalid claims: token is expired by 1h0m0s"`,
 		},
 		{
 			desc: "unexpected_method_hmac",
@@ -334,8 +338,9 @@ func TestJWTAuthenticator(t *testing.T) {
 			claims: func(user *TestUser, _ time.Time) *jwt.RegisteredClaims {
 				return &jwt.RegisteredClaims{Subject: user.Email}
 			},
-			wantSuccess: false,
-			wantMessage: "auth.jwt-invalid",
+			wantSuccess:     false,
+			wantMessage:     "auth.jwt-invalid",
+			wantHeaderValue: `Bearer realm="api", error="invalid_token", error_description="token is unverifiable: error while executing keyfunc: unexpected signing method: RS256"`,
 		},
 		{
 			desc: "unexpected_method_rsa",
@@ -348,8 +353,9 @@ func TestJWTAuthenticator(t *testing.T) {
 			claims: func(user *TestUser, _ time.Time) *jwt.RegisteredClaims {
 				return &jwt.RegisteredClaims{Subject: user.Email}
 			},
-			wantSuccess: false,
-			wantMessage: "auth.jwt-invalid",
+			wantSuccess:     false,
+			wantMessage:     "auth.jwt-invalid",
+			wantHeaderValue: `Bearer realm="api", error="invalid_token", error_description="token is unverifiable: error while executing keyfunc: unexpected signing method: HS256"`,
 		},
 		{
 			desc: "unexpected_method_ecdsa",
@@ -362,8 +368,9 @@ func TestJWTAuthenticator(t *testing.T) {
 			claims: func(user *TestUser, _ time.Time) *jwt.RegisteredClaims {
 				return &jwt.RegisteredClaims{Subject: user.Email}
 			},
-			wantSuccess: false,
-			wantMessage: "auth.jwt-invalid",
+			wantSuccess:     false,
+			wantMessage:     "auth.jwt-invalid",
+			wantHeaderValue: `Bearer realm="api", error="invalid_token", error_description="token is unverifiable: error while executing keyfunc: unexpected signing method: HS256"`,
 		},
 	}
 
@@ -420,7 +427,7 @@ func TestJWTAuthenticator(t *testing.T) {
 					assert.NoError(t, resp.Body.Close())
 					require.NoError(t, err)
 					assert.Equal(t, map[string]string{"error": server.Lang.GetDefault().Get(c.wantMessage)}, body)
-					assert.Equal(t, `Bearer realm="Authorization required", charset="UTF-8"`, resp.Header.Get("WWW-Authenticate"))
+					assert.Equal(t, c.wantHeaderValue, resp.Header.Get("WWW-Authenticate"))
 				}
 			})
 		})
@@ -499,7 +506,7 @@ func TestJWTAuthenticator(t *testing.T) {
 		assert.NoError(t, resp.Body.Close())
 		require.NoError(t, err)
 		assert.Equal(t, map[string]string{"error": server.Lang.GetDefault().Get("auth.jwt-invalid")}, body)
-		assert.Equal(t, `Bearer realm="Authorization required", charset="UTF-8"`, resp.Header.Get("WWW-Authenticate"))
+		assert.Equal(t, `Bearer realm="api", error="invalid_token", error_description="token is malformed: token contains an invalid number of segments"`, resp.Header.Get("WWW-Authenticate"))
 	})
 
 	t.Run("unknown_user", func(t *testing.T) {
@@ -531,7 +538,7 @@ func TestJWTAuthenticator(t *testing.T) {
 		assert.NoError(t, resp.Body.Close())
 		require.NoError(t, err)
 		assert.Equal(t, map[string]string{"error": server.Lang.GetDefault().Get("auth.invalid-credentials")}, body)
-		assert.Equal(t, `Bearer realm="Authorization required", charset="UTF-8"`, resp.Header.Get("WWW-Authenticate"))
+		assert.Equal(t, `Bearer realm="api", error="invalid_token", error_description="unknown user"`, resp.Header.Get("WWW-Authenticate"))
 	})
 
 	t.Run("service_error", func(t *testing.T) {
@@ -608,7 +615,7 @@ func TestJWTAuthenticator(t *testing.T) {
 		assert.NoError(t, resp.Body.Close())
 		require.NoError(t, err)
 		assert.Equal(t, map[string]string{"error": server.Lang.GetDefault().Get("auth.no-credentials-provided")}, body)
-		assert.Equal(t, `Bearer realm="Authorization required", charset="UTF-8"`, resp.Header.Get("WWW-Authenticate"))
+		assert.Equal(t, `Bearer realm="api"`, resp.Header.Get("WWW-Authenticate"))
 	})
 
 	t.Run("optional_success", func(t *testing.T) {
@@ -675,7 +682,7 @@ func TestJWTAuthenticator(t *testing.T) {
 		assert.NoError(t, resp.Body.Close())
 		require.NoError(t, err)
 		assert.Equal(t, map[string]string{"error": server.Lang.GetDefault().Get("auth.jwt-invalid")}, body)
-		assert.Equal(t, `Bearer realm="custom realm", charset="UTF-8"`, resp.Header.Get("WWW-Authenticate"))
+		assert.Equal(t, `Bearer realm="custom realm", error="invalid_token", error_description="token is malformed: token contains an invalid number of segments"`, resp.Header.Get("WWW-Authenticate"))
 	})
 
 	t.Run("optional_no_auth", func(t *testing.T) {

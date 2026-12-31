@@ -10,6 +10,11 @@ import (
 	"goyave.dev/goyave/v6/validation"
 )
 
+var headerParamCharset = AuthenticateHeaderParam{
+	Name:  "charset",
+	Value: "UTF-8",
+}
+
 // BasicAuthenticator implementation of [Authenticator] with the Basic
 // authentication method.
 //
@@ -53,7 +58,7 @@ func (a *BasicAuthenticator[T]) Authenticate(request *goyave.Request) (*T, error
 		if a.Optional {
 			return nil, nil
 		}
-		return nil, goyave.Unauthorized(request.Lang.Get("auth.no-credentials-provided"))
+		return nil, NewUnauthorizedError(SchemeBasic, request.Lang.Get("auth.no-credentials-provided"), headerParamCharset)
 	}
 
 	user, err := a.UserService.GetBySubject(request.Context(), username)
@@ -64,7 +69,7 @@ func (a *BasicAuthenticator[T]) Authenticate(request *goyave.Request) (*T, error
 	}
 
 	if notFound {
-		return nil, goyave.Unauthorized(request.Lang.Get("auth.invalid-credentials"))
+		return nil, NewUnauthorizedError(SchemeBasic, request.Lang.Get("auth.invalid-credentials"), headerParamCharset)
 	}
 
 	t := reflect.Indirect(reflect.ValueOf(user))
@@ -77,14 +82,10 @@ func (a *BasicAuthenticator[T]) Authenticate(request *goyave.Request) (*T, error
 	}
 
 	if bcrypt.CompareHashAndPassword([]byte(pass.String()), []byte(password)) != nil {
-		return nil, goyave.Unauthorized(request.Lang.Get("auth.invalid-credentials"))
+		return nil, NewUnauthorizedError(SchemeBasic, request.Lang.Get("auth.invalid-credentials"), headerParamCharset)
 	}
 
 	return user, nil
-}
-
-func (a *BasicAuthenticator[T]) Scheme() string {
-	return "Basic"
 }
 
 //--------------------------------------------
@@ -119,21 +120,17 @@ func (a *ConfigBasicAuthenticator) Authenticate(request *goyave.Request) (*Basic
 	username, password, ok := request.BasicAuth()
 
 	if !ok {
-		return nil, goyave.Unauthorized(request.Lang.Get("auth.no-credentials-provided"))
+		return nil, NewUnauthorizedError(SchemeBasic, request.Lang.Get("auth.no-credentials-provided"), headerParamCharset)
 	}
 
 	if subtle.ConstantTimeCompare([]byte(a.config.Username), []byte(username)) != 1 ||
 		subtle.ConstantTimeCompare([]byte(a.config.Password), []byte(password)) != 1 {
-		return nil, goyave.Unauthorized(request.Lang.Get("auth.invalid-credentials"))
+		return nil, NewUnauthorizedError(SchemeBasic, request.Lang.Get("auth.invalid-credentials"), headerParamCharset)
 	}
 
 	return &BasicUser{
 		Name: username,
 	}, nil
-}
-
-func (a *ConfigBasicAuthenticator) Scheme() string {
-	return "Basic"
 }
 
 // ConfigBasicAuth create a new authenticator middleware for

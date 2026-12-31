@@ -3,10 +3,8 @@ package auth
 import (
 	"context"
 	"errors"
-	"fmt"
 
 	"github.com/samber/lo"
-	"gorm.io/gorm"
 	"goyave.dev/goyave/v6"
 )
 
@@ -14,7 +12,7 @@ import (
 // if this meta is present in the matched route or any of its parent and is equal to `true`.
 type MetaAuth struct{}
 
-const defaultRealm = "Authorization required"
+const defaultRealm = "api"
 
 // Authenticator is an object in charge of authenticating a client.
 //
@@ -23,24 +21,14 @@ const defaultRealm = "Authorization required"
 type Authenticator[T any] interface {
 	// Authenticate fetch the user corresponding to the credentials
 	// found in the given request and returns it.
-	// If no user can be authenticated, returns the [goyave.ClientError] detailing why the
+	// If no user can be authenticated, returns an [UnauthorizedError] detailing why the
 	// authentication failed.
 	//
 	// Any returned error that doesn't implement [goyave.ClientError] will be considered
 	// as a system error and result in a 500 response.
-	// Errors caused by missing or invalid credentials should be of type [goyave.UnauthorizedError].
+	// Errors caused by missing or invalid credentials should be of type [UnauthorizedError].
 	// [goyave.ClientError] don't need to be wrapped using [errwrap.New] since they're not internal errors.
 	Authenticate(request *goyave.Request) (*T, error)
-}
-
-// SchemeAuthenticator let [Authenticator] implementations indicate their scheme
-// for use in the WWW-Authenticate header returned when authentication fails.
-// The header is not returned if the authenticator doesn't implement this interface.
-type SchemeAuthenticator interface {
-	// Scheme returns the authenticator's scheme.
-	// The returned value should be one of the values in the IANA's HTTP Authentication Schemes list.
-	// https://www.iana.org/assignments/http-authschemes/http-authschemes.xhtml
-	Scheme() string
 }
 
 // UserService is the dependency of authenticators used to retrieve a user by its "subject",
@@ -71,10 +59,9 @@ type Handler[T any] struct {
 
 	// Realm describes the protected area. It is returned in the
 	// `WWW-Authenticate` header on authentication failure if the
-	// Authenticator implements [SchemeAuthenticator].
+	// Authenticator returns an [*UnauthorizedError].
 	//
-	// "Authorization Required" is used by default when creating the
-	// middleware with [Middleware].
+	// "api" is used by default when creating the middleware with [Middleware].
 	Realm string
 }
 
@@ -83,7 +70,7 @@ type Handler[T any] struct {
 // context using [UserFromContext].
 //
 // Blocks if the authentication is not successful.
-// If the authenticator implements [SchemeAuthenticator], add the `WWW-Authenticate` header
+// If the authenticator returns an [*UnauthorizedError], add the `WWW-Authenticate` header
 // to the response.
 // If the authenticator implements [Unauthorizer], [Unauthorizer.OnUnauthorized] is called,
 // otherwise the error is returned with [goyave.Response.Error].
@@ -105,7 +92,7 @@ func (m *Handler[T]) Handle(next goyave.Handler) goyave.Handler {
 				response.Error(err)
 				return
 			}
-			if authenticateHeader := m.getAuthenticateHeader(); authenticateHeader != "" {
+			if authenticateHeader := m.getAuthenticateHeader(clientErr); authenticateHeader != "" {
 				response.Header().Set("WWW-Authenticate", authenticateHeader)
 			}
 			if unauthorizer, ok := m.Authenticator.(Unauthorizer); ok {
@@ -121,12 +108,12 @@ func (m *Handler[T]) Handle(next goyave.Handler) goyave.Handler {
 	}
 }
 
-func (m *Handler[T]) getAuthenticateHeader() string {
-	sa, ok := m.Authenticator.(SchemeAuthenticator)
+func (m *Handler[T]) getAuthenticateHeader(clientErr goyave.ClientError) string {
+	unauthorizedError, ok := errors.AsType[*UnauthorizedError](clientErr)
 	if !ok {
 		return ""
 	}
-	return fmt.Sprintf(`%s realm="%s", charset="UTF-8"`, sa.Scheme(), m.Realm)
+	return unauthorizedError.ToChallengeString(m.Realm)
 }
 
 // Middleware returns an authentication middleware which will use the given
@@ -144,8 +131,6 @@ func Middleware[T any](authenticator Authenticator[T]) *Handler[T] {
 // MiddlewareWithRealm is the same as [Middleware] but with a custom realm description.
 // The realm describes the protected area and is returned in the `WWW-Authenticate` header
 // when the authentication fails.
-// Note that the `WWW-Authenticate` header is NOT added to the response if the authenticator
-// doesn't implement [SchemeAuthenticator].
 func MiddlewareWithRealm[T any](authenticator Authenticator[T], realm string) *Handler[T] {
 	return &Handler[T]{
 		Authenticator: authenticator,
@@ -176,5 +161,5 @@ func UserFromContext[T any](ctx context.Context) T {
 
 func isNotFound(err error) bool {
 	_, notFound := errors.AsType[*goyave.NotFoundError](err)
-	return notFound || errors.Is(err, gorm.ErrRecordNotFound)
+	return notFound
 }
